@@ -29,6 +29,13 @@ describe("HandDetails", () => {
     expect(within(row("All-in 15")).getByText("-1,20 bb")).toBeInTheDocument();
   });
 
+  it("says that EVs are relative to the model and the realization profile", () => {
+    render(<HandDetails actor="BTN" actions={OPEN_ACTIONS} hand={hand("AA")} />);
+    expect(
+      screen.getByText(/EV relatives au modèle et au profil de réalisation/),
+    ).toBeInTheDocument();
+  });
+
   it("shows a dash for an unknown EV", () => {
     render(
       <HandDetails

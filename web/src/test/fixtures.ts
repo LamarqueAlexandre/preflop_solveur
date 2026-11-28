@@ -1,6 +1,7 @@
 /** Test data shaped like the API's node payload (GET /solutions/{fingerprint}/nodes/{node_id}). */
 
-import type { Hand, NodeAction } from "../api/client";
+import { vi } from "vitest";
+import type { DecisionNode, Hand, NodeAction, Solution } from "../api/client";
 
 const RANKS = "AKQJT98765432";
 
@@ -47,4 +48,68 @@ export function openHands(overrides: Record<string, Partial<Hand>> = {}): Hand[]
     }
   }
   return hands.reverse();
+}
+
+/** A library solution at `depth` bb; the fingerprint is derived from the depth. */
+export function solution(depth: number, overrides: Partial<Solution> = {}): Solution {
+  return {
+    fingerprint: fingerprintOf(depth),
+    depth,
+    stacks: [depth, depth, depth],
+    tranche: "medium",
+    profile_name: "default",
+    profile_version: "1.0.0",
+    engine_version: "0.1.0",
+    nash_conv_percent: 0.0331,
+    iterations: 200,
+    created_at: "2026-11-28T12:00:00Z",
+    ...overrides,
+  };
+}
+
+/** Deterministic 64-hex fingerprint of the test solution at `depth` bb. */
+export function fingerprintOf(depth: number): string {
+  return Math.round(depth * 10)
+    .toString(16)
+    .padStart(64, "0");
+}
+
+/** BTN open node of the solution at `depth` bb (actions of `OPEN_ACTIONS`). */
+export function decisionNode(depth: number, overrides: Partial<DecisionNode> = {}): DecisionNode {
+  return {
+    type: "decision",
+    fingerprint: fingerprintOf(depth),
+    node_id: "root",
+    actor: "BTN",
+    actions: OPEN_ACTIONS,
+    summary: {
+      reached: true,
+      frequencies: [0.579, 0.001, 0.42],
+      range_fraction: [1, 1, 1],
+      range_combos: [1326, 1326, 1326],
+      pot: 1.5,
+    },
+    nash_conv_percent: 0.0331,
+    profile_name: "default",
+    profile_version: "1.0.0",
+    hands: openHands(),
+    ...overrides,
+  };
+}
+
+/** A canned API answer: status and JSON body. */
+export type Reply = [status: number, body: unknown];
+
+/**
+ * Stub `fetch` with answers keyed by API path (without the `/api` prefix, query included);
+ * an unknown path answers 404.
+ */
+export function mockApi(replies: Record<string, Reply>) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const path = String(input).replace(/^\/api/, "");
+    const [status, body] = replies[path] ?? [404, { detail: `no stub for ${path}` }];
+    return new Response(JSON.stringify(body), { status });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
 }

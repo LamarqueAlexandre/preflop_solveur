@@ -48,6 +48,15 @@ describe("SolutionsPage", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/solutions", expect.anything());
   });
 
+  it("links each solution to its BTN open spot", async () => {
+    mockFetch(200, [solution(10)]);
+    renderHome();
+    expect(await screen.findByRole("link", { name: "10 bb" })).toHaveAttribute(
+      "href",
+      `/solutions/${solution(10).fingerprint}/root`,
+    );
+  });
+
   it("says when the library is empty", async () => {
     mockFetch(200, []);
     renderHome();

@@ -5,6 +5,8 @@ import type { components } from "./schema";
 export type Schemas = components["schemas"];
 export type Solution = Schemas["SolutionOut"];
 export type DecisionNode = Schemas["DecisionNodeOut"];
+export type TerminalNode = Schemas["TerminalNodeOut"];
+export type NearestSolution = Schemas["NearestSolutionOut"];
 export type NodeAction = Schemas["ActionOut"];
 export type Hand = Schemas["HandOut"];
 export type Position = DecisionNode["actor"];

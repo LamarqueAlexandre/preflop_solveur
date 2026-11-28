@@ -1,15 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiGet, type Solution } from "../api/client";
+import { Link } from "react-router";
+import { solutionsQuery } from "../api/queries";
+import { spotPath } from "../paths";
 
 const percent = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 const depth = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
-/** Publishable solutions of the library, by increasing depth (FR-010). */
+/** Publishable solutions of the library, by increasing depth (FR-010); each opens its BTN open spot. */
 export function SolutionsPage() {
-  const solutions = useQuery({
-    queryKey: ["solutions"],
-    queryFn: () => apiGet<Solution[]>("/solutions"),
-  });
+  const solutions = useQuery(solutionsQuery);
 
   if (solutions.isPending) {
     return <p className="text-slate-400">Chargement des solutions…</p>;
@@ -39,7 +38,11 @@ export function SolutionsPage() {
         <tbody>
           {solutions.data.map((solution) => (
             <tr key={solution.fingerprint} className="border-t border-slate-800">
-              <td className="py-1">{depth.format(solution.depth)} bb</td>
+              <td className="py-1">
+                <Link to={spotPath(solution.fingerprint)} className="underline hover:text-white">
+                  {depth.format(solution.depth)} bb
+                </Link>
+              </td>
               <td>{solution.tranche}</td>
               <td>
                 {solution.profile_name} v{solution.profile_version}

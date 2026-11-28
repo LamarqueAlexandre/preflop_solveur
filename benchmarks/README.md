@@ -113,3 +113,30 @@ Héros SB. Le nœud racine du BTN est verrouillé soit sur son équilibre (verro
 | | | | 25bb (R2.5 100 %) | 1,91 s | 0,257 s | +1,538 bb/main |
 
 Avec un verrouillage neutre (BTN à l'équilibre), l'EV gagnée vaut 0 à 0,0006 bb/main : c'est le terme de la SB dans NashConv.
+
+## Affichage d'un nœud (`bench_node_view.py`, `web/scripts/measure-sc004.mjs`)
+
+Issue #37, SC-004 : la grille d'un nœud s'affiche en moins d'une seconde après la sélection. Il faut la bibliothèque dans `data/solutions/` (`engine batch`).
+
+**API.** Route `GET /solutions/{fingerprint}/nodes/{node_id}` pour les deux spots d'entrée du front (`root` et `F`), sur les 23 solutions, avec le client de test en mémoire (routage, validation et sérialisation JSON compris, réseau exclu). « À froid » est le premier appel de chaque solution (lecture sur disque), « à chaud » le meilleur de 5 appels suivants.
+
+```bash
+uv run python benchmarks/bench_node_view.py
+```
+
+**Navigateur.** La page d'un spot enregistre une mesure `performance` nommée `SC-004 <url>` : de son premier rendu avec la nouvelle URL jusqu'à la frame qui suit l'affichage du nœud (requête, rendu des 169 cases et du résumé). Le script pilote Chrome headless par le protocole DevTools, sans dépendance. Pour 3, 9, 15, 20 et 25bb, il ouvre le spot du BTN (chargement de la page), puis clique sur le spot de la SB. Chaque exécution part d'un profil Chrome vierge.
+
+```bash
+uv run python -m api                       # terminal 1
+cd web && npm run build && npm run preview # terminal 2 (build de production, port 4173)
+node scripts/measure-sc004.mjs "C:\Program Files\Google\Chrome\Application\chrome.exe"
+```
+
+| Date | Machine | Mesure | Médiane | Max |
+|---|---|---|---|---|
+| 2026-11-28 | Intel Core i5-13420H, Windows 11, Python 3.12.10, Chrome 158 | API à froid (46 nœuds, 46 à 60 ko de JSON) | 63 ms | 140 ms |
+| | | API à chaud (46 nœuds) | 30 ms | 66 ms |
+| | | Navigateur, build de production (3 exécutions, 30 affichages) | ≈ 100 ms | 307 ms |
+| | | Navigateur, serveur de dev (1 exécution, 10 affichages) | ≈ 200 ms | 384 ms |
+
+Le pire cas est le premier affichage d'un navigateur neuf (JavaScript pas encore compilé). Côté API, les nœuds de 16 à 25bb prennent environ 2,5 fois plus de temps que ceux de 3 à 8bb, pour un JSON seulement 30 % plus gros : la cause n'est pas analysée ici, la marge sur SC-004 restant large.
