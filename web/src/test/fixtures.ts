@@ -1,7 +1,15 @@
 /** Test data shaped like the API's node payload (GET /solutions/{fingerprint}/nodes/{node_id}). */
 
 import { vi } from "vitest";
-import type { DecisionNode, Hand, NodeAction, Solution } from "../api/client";
+import type {
+  BestResponse,
+  DecisionNode,
+  Hand,
+  HeroNode,
+  Job,
+  NodeAction,
+  Solution,
+} from "../api/client";
 
 const RANKS = "AKQJT98765432";
 
@@ -118,4 +126,78 @@ export function mockApi(replies: Record<string, Reply>) {
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
+}
+
+/** SB facing the BTN raise to 2bb: fold, call, all-in for 15bb. */
+export const VS_RAISE_ACTIONS: NodeAction[] = [
+  { kind: "F", label: "Fold", amount: 0.5, child_id: "R2-F" },
+  { kind: "C", label: "Call", amount: 2, child_id: "R2-C" },
+  { kind: "A", label: "All-in 15", amount: 15, child_id: "R2-A" },
+];
+
+/** SB node after the BTN raise to 2bb (actions of `VS_RAISE_ACTIONS`). */
+export function vsRaiseNode(depth: number): DecisionNode {
+  return decisionNode(depth, {
+    node_id: "R2",
+    actor: "SB",
+    history: [{ node_id: "root", actor: "BTN", kind: "R", amount: 2, label: "Raise 2" }],
+    actions: VS_RAISE_ACTIONS,
+    hands: openHands({}).map((hand) => ({ ...hand, reach: [0.5, 0.8, 1] })),
+  });
+}
+
+/**
+ * Comparison at the SB node `R2`, every hand folding at equilibrium; the best response
+ * shoves the hands of `shoves`, each gaining `gain` bb from this node on.
+ */
+export function heroNode(shoves: readonly string[], gain = 0.25): HeroNode {
+  const hands = [...openHands()].reverse().map((hand) => {
+    const shove = shoves.includes(hand.hand);
+    return {
+      hand: hand.hand,
+      equilibrium: [1, 0, 0],
+      best: shove ? [0, 0, 1] : [1, 0, 0],
+      frequency_gap: shove ? [-1, 0, 1] : [0, 0, 0],
+      ev_gain: shove ? gain : 0,
+    };
+  });
+  return { node_id: "R2", actions: VS_RAISE_ACTIONS, hands };
+}
+
+/** Best response of the SB with the BTN locked at the root of the solution at `depth` bb. */
+export function bestResponse(depth: number, overrides: Partial<BestResponse> = {}): BestResponse {
+  return {
+    fingerprint: fingerprintOf(depth),
+    hero: "SB",
+    locked_nodes: ["root"],
+    value: 0.1234,
+    equilibrium_ev: 0.0609,
+    gain: 0.0625,
+    hands: [...openHands()].reverse().map((hand) => ({
+      hand: hand.hand,
+      row: hand.row,
+      col: hand.col,
+      combos: hand.combos,
+      gain: hand.hand === "A5s" ? 0.125 : 0,
+    })),
+    nodes: [
+      { node_id: "R2-C-X", actions: VS_RAISE_ACTIONS, hands: heroNode([]).hands },
+      heroNode(["A5s", "K9s"]),
+    ],
+    limitations: ["Les vilains ne s'adaptent pas.", "Maximalement exploitante.", "Modèle."],
+    ...overrides,
+  };
+}
+
+/** A job of the API in `status`, with `result` once done. */
+export function job(id: string, status: Job["status"], result?: BestResponse): Job {
+  return {
+    id,
+    kind: "best_response",
+    status,
+    created_at: "2026-11-28T12:00:00Z",
+    updated_at: "2026-11-28T12:00:01Z",
+    error: status === "failed" ? "boom" : null,
+    result: status === "done" ? (result ?? null) : null,
+  };
 }

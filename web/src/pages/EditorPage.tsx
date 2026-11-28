@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { apiGet, type DecisionNode, type TerminalNode } from "../api/client";
+import { LockPanel } from "../bestResponse/LockPanel";
+import { readLocks } from "../bestResponse/locks";
 import { ActionPath } from "../components/ActionPath";
 import { defaultRest, equilibrium, RangeEditor } from "../editor/RangeEditor";
 import {
@@ -9,14 +11,20 @@ import {
   SavedStrategyList,
   SaveStrategyForm,
 } from "../editor/SavedStrategies";
-import { invalidHands, type Strategy, withRest } from "../editor/strategy";
+import { invalidHands, reorderRows, type Strategy, withRest } from "../editor/strategy";
 import { ROOT_NODE_ID, spotPath } from "../paths";
+
+/** Strategy the editor opens with: the node's lock if there is one, else equilibrium. */
+function initialStrategy(node: DecisionNode): Strategy {
+  const lock = readLocks(node.fingerprint)[node.node_id];
+  const labels = node.actions.map((action) => action.label);
+  const locked = lock && reorderRows(lock.actions, lock.frequencies, labels);
+  return withRest(locked ?? equilibrium(node), defaultRest(node));
+}
 
 function EditorBody({ node }: { node: DecisionNode }) {
   const [rest, setRest] = useState<number | null>(() => defaultRest(node));
-  const [strategy, setStrategy] = useState<Strategy>(() =>
-    withRest(equilibrium(node), defaultRest(node)),
-  );
+  const [strategy, setStrategy] = useState<Strategy>(() => initialStrategy(node));
   const [loaded, setLoaded] = useState<LoadedStrategy | null>(null);
   const [rejected, setRejected] = useState<string[]>([]);
   // Reset the save form (name, description) only when a saved strategy is loaded.
@@ -36,6 +44,7 @@ function EditorBody({ node }: { node: DecisionNode }) {
           setRejected([]);
         }}
       />
+      <LockPanel node={node} strategy={strategy} invalid={invalid} />
       <SaveStrategyForm
         key={formKey}
         node={node}

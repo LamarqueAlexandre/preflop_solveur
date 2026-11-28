@@ -14,7 +14,7 @@ from api.ranges import EquityRanking, RankingSource
 from api.routes import jobs, ranges, solutions, training, villain_strategies
 from api.training import SqliteTrainingSessionStore, TrainingSessionStore
 from api.villain_strategies import SqliteVillainStrategyStore, VillainStrategyStore
-from api.worker import DirectoryEquity, EquitySource
+from api.worker import DirectoryEquity, EquitySource, start_worker, warm_up
 from engine.library import FileSolutionStore, SolutionStore
 
 DEFAULT_STORE = Path("data/solutions")
@@ -45,7 +45,8 @@ def create_app(
     job routes answer 503, as the villain-strategy routes without
     ``villains``, the training routes without ``training_sessions`` and the
     range helpers without ``ranking``.
-    Workers run in a process pool owned by the app.
+    Workers run in a process pool owned by the app, started with it so that
+    they load the equity tables ahead of the first job.
     """
 
     @asynccontextmanager
@@ -55,7 +56,11 @@ def create_app(
             yield
             return
         jobs_store.interrupt_unfinished()
-        executor = ProcessPoolExecutor(max_workers=workers)
+        executor = ProcessPoolExecutor(max_workers=workers, initializer=warm_up, initargs=(equity,))
+        # Start the workers now: they load the equity tables while the API waits
+        # for its first request, instead of during the first job (SC-005).
+        for _ in range(workers):
+            executor.submit(start_worker)
         app.state.jobs = JobRuntime(jobs_store, equity, executor)
         try:
             yield

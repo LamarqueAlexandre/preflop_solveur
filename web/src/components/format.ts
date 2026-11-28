@@ -35,3 +35,24 @@ export function formatCombos(combos: number): string {
 export function formatExploitability(percent: number): string {
   return `${exploitabilityNumber.format(percent)} % du pot`;
 }
+
+const gainNumber = new Intl.NumberFormat("fr-FR", {
+  minimumFractionDigits: 3,
+  maximumFractionDigits: 3,
+  signDisplay: "exceptZero",
+});
+const pointsNumber = new Intl.NumberFormat("fr-FR", {
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+/** An EV gain in bb, finer than `formatEv`, e.g. 0.0625 → "+0,063 bb"; unknown → "—". */
+export function formatGain(gain: number | null | undefined, unit = "bb"): string {
+  return gain === null || gain === undefined ? "—" : `${gainNumber.format(gain)} ${unit}`;
+}
+
+/** A frequency gap in percentage points, e.g. 0.5 → "+50 pts". */
+export function formatGap(gap: number): string {
+  const points = Math.abs(gap) < 0.0005 ? 0 : gap * 100;
+  return `${pointsNumber.format(points)} pts`;
+}

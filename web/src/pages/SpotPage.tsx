@@ -10,6 +10,7 @@ import {
   type TerminalNode,
 } from "../api/client";
 import { solutionsQuery } from "../api/queries";
+import { LockCount } from "../bestResponse/LockCount";
 import { ActionPath } from "../components/ActionPath";
 import { DepthPicker } from "../components/DepthPicker";
 import { NodeSummary } from "../components/NodeSummary";
@@ -55,12 +56,15 @@ function NodeView({ node, solution, rangeOf, onRangeOfChange }: NodeViewProps) {
               rangeOf={rangeOf}
               onChange={onRangeOfChange}
             />
-            <Link
-              to={editorPath(node.fingerprint, node.node_id)}
-              className="rounded bg-slate-800 px-3 py-1 text-sm hover:bg-slate-700"
-            >
-              Modifier la stratégie de {node.actor}
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                to={editorPath(node.fingerprint, node.node_id)}
+                className="rounded bg-slate-800 px-3 py-1 text-sm hover:bg-slate-700"
+              >
+                Modifier la stratégie de {node.actor}
+              </Link>
+              <LockCount fingerprint={node.fingerprint} />
+            </div>
           </div>
           <StrategyGrid
             actor={node.actor}
