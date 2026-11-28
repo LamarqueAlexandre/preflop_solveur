@@ -2,6 +2,7 @@
 
 import { vi } from "vitest";
 import type {
+  Answer,
   BestResponse,
   DecisionNode,
   Hand,
@@ -10,6 +11,10 @@ import type {
   NodeAction,
   PathStep,
   Solution,
+  SpotAction,
+  TrainingSession,
+  TrainingSpot,
+  TrainingSummary,
 } from "../api/client";
 
 const RANKS = "AKQJT98765432";
@@ -215,5 +220,89 @@ export function job(id: string, status: Job["status"], result?: BestResponse): J
     updated_at: "2026-11-28T12:00:01Z",
     error: status === "failed" ? "boom" : null,
     result: status === "done" ? (result ?? null) : null,
+  };
+}
+
+/** Identifier of the test training session. */
+export const SESSION_ID = "d".repeat(32);
+
+/** SB facing the BTN raise to 2bb, as a training spot sees it: engine tokens and texts. */
+export const SPOT_ACTIONS: SpotAction[] = [
+  { kind: "F", amount: 0.5, label: "F", text: "Fold" },
+  { kind: "C", amount: 2, label: "C", text: "Call" },
+  { kind: "A", amount: 15, label: "A", text: "All-in 15 bb" },
+];
+
+/** Spot number `index` of the test session: the SB with Ah5d facing a BTN raise at 15bb. */
+export function trainingSpot(index: number, overrides: Partial<TrainingSpot> = {}): TrainingSpot {
+  return {
+    index,
+    fingerprint: fingerprintOf(15),
+    stack: 15,
+    node_id: "R2.0",
+    hero: "SB",
+    spot_type: "vs_raise",
+    history: [{ actor: "BTN", kind: "R", amount: 2, label: "R2.0", text: "Raise 2 bb" }],
+    hand: "A5o",
+    cards: "Ah5d",
+    actions: SPOT_ACTIONS,
+    ...overrides,
+  };
+}
+
+/** State of the test session: `count` spots, `answered` of them answered. */
+export function trainingSession(count: number, answered = 0): TrainingSession {
+  return {
+    id: SESSION_ID,
+    positions: ["SB"],
+    types: [],
+    min_stack: 10,
+    max_stack: 15,
+    seed: 42,
+    count,
+    answered,
+    finished: answered >= count,
+    created_at: "2026-11-28T12:00:00Z",
+  };
+}
+
+/**
+ * Answer key of `trainingSpot`: all-in is the best action (EV 0.8bb, 70 %), fold loses 0.8bb,
+ * call loses 0.1bb; `action` is graded accordingly.
+ */
+export function answerTo(spot: TrainingSpot, action: string): Answer {
+  const actionEv = [0, 0.7, 0.8];
+  const strategy = [0, 0.3, 0.7];
+  const chosen = spot.actions.findIndex((a) => a.label === action);
+  const loss = 0.8 - (actionEv[chosen] ?? 0);
+  return {
+    spot,
+    action,
+    best_action: "A",
+    grade: loss < 0.05 || (strategy[chosen] ?? 0) >= 0.01 ? "best" : "mistake",
+    ev_loss: loss,
+    frequency: strategy[chosen] ?? 0,
+    strategy,
+    action_ev: actionEv,
+  };
+}
+
+/** Summary of a session of `count` spots whose `errors` are the answers not graded best. */
+export function trainingSummary(
+  count: number,
+  answered: number,
+  errors: Answer[],
+): TrainingSummary {
+  const totalLoss = errors.reduce((sum, error) => sum + error.ev_loss, 0);
+  return {
+    count,
+    answered,
+    best: answered - errors.length,
+    inaccuracies: errors.filter((e) => e.grade === "inaccuracy").length,
+    mistakes: errors.filter((e) => e.grade === "mistake").length,
+    score: answered ? (answered - errors.length) / answered : 0,
+    total_loss: totalLoss,
+    mean_loss: answered ? totalLoss / answered : 0,
+    errors,
   };
 }

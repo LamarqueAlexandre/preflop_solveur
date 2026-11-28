@@ -18,7 +18,7 @@ import { SpotPicker } from "../components/SpotPicker";
 import { StrategyGrid } from "../components/StrategyGrid";
 import { TerminalSummary } from "../components/TerminalSummary";
 import { ViewPicker } from "../components/ViewPicker";
-import { editorPath, ROOT_NODE_ID, spotPath } from "../paths";
+import { editorPath, HAND_PARAM, ROOT_NODE_ID, spotPath } from "../paths";
 import { useNodeTiming } from "../perf";
 
 /** Search parameter holding the player whose range the grid shows (US2-3). */
@@ -36,9 +36,11 @@ interface NodeViewProps {
   solution: Solution | undefined;
   rangeOf: Position | undefined;
   onRangeOfChange: (rangeOf: Position | undefined) => void;
+  /** Hand class to highlight, e.g. a training error (US4-4). */
+  highlighted: string | undefined;
 }
 
-function NodeView({ node, solution, rangeOf, onRangeOfChange }: NodeViewProps) {
+function NodeView({ node, solution, rangeOf, onRangeOfChange, highlighted }: NodeViewProps) {
   return (
     <div className="space-y-4">
       <ActionPath fingerprint={node.fingerprint} history={node.history} actor={node.actor} />
@@ -71,6 +73,7 @@ function NodeView({ node, solution, rangeOf, onRangeOfChange }: NodeViewProps) {
             actions={node.actions}
             hands={node.hands}
             rangeOf={rangeOf}
+            highlighted={highlighted}
           />
         </>
       ) : (
@@ -89,7 +92,8 @@ function NodeView({ node, solution, rangeOf, onRangeOfChange }: NodeViewProps) {
 /**
  * One node of one solution (US1, US2): depth and spot choice, action path, node summary
  * with links to the next nodes, and strategy grid. The solution, the node and the range
- * shown are in the URL (`/solutions/:fingerprint/:nodeId?range=SB`).
+ * shown are in the URL (`/solutions/:fingerprint/:nodeId?range=SB`), as is the hand to
+ * highlight (`?hand=A5o`, from a training error).
  */
 export function SpotPage() {
   const { fingerprint = "", nodeId = ROOT_NODE_ID } = useParams();
@@ -105,7 +109,12 @@ export function SpotPage() {
   const solution = solutions.data?.find((s) => s.fingerprint === fingerprint);
   const [searchParams, setSearchParams] = useSearchParams();
   const setRangeOf = (player: Position | undefined) =>
-    setSearchParams(player ? { [RANGE_PARAM]: player } : {});
+    setSearchParams((params) => {
+      const next = new URLSearchParams(params);
+      if (player) next.set(RANGE_PARAM, player);
+      else next.delete(RANGE_PARAM);
+      return next;
+    });
 
   return (
     <section className="space-y-4">
@@ -143,6 +152,7 @@ export function SpotPage() {
           solution={solution}
           rangeOf={rangeFromParam(searchParams.get(RANGE_PARAM), node.data)}
           onRangeOfChange={setRangeOf}
+          highlighted={searchParams.get(HAND_PARAM) ?? undefined}
         />
       )}
       {node.data?.type === "terminal" && (

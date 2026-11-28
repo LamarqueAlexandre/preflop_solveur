@@ -18,6 +18,8 @@ export interface HandGridProps {
   onPaint?: ((hand: Hand) => void) | undefined;
   /** Hands to outline as invalid (range editor). */
   flagged?: ReadonlySet<string> | undefined;
+  /** Hand class to outline, e.g. a training error (US4-4). */
+  highlighted?: string | undefined;
 }
 
 /** Colour of a range shown alone (no strategy). */
@@ -46,6 +48,7 @@ export function HandGrid({
   rangeOf,
   onPaint,
   flagged,
+  highlighted,
 }: HandGridProps) {
   const colors = actionColors(actions);
   const painting = useRef(false);
@@ -100,6 +103,7 @@ export function HandGrid({
                     }
                     onKeyboardPaint={onPaint ? () => onPaint(hand) : undefined}
                     flagged={flagged?.has(hand.hand) ?? false}
+                    highlighted={hand.hand === highlighted}
                   />
                 )}
               </td>
@@ -152,6 +156,7 @@ interface HandCellProps {
   onPaintStart?: (() => void) | undefined;
   onKeyboardPaint?: (() => void) | undefined;
   flagged: boolean;
+  highlighted: boolean;
 }
 
 function HandCell({
@@ -163,6 +168,7 @@ function HandCell({
   onPaintStart,
   onKeyboardPaint,
   flagged,
+  highlighted,
 }: HandCellProps) {
   const inRange = reach > 0;
   return (
@@ -171,9 +177,12 @@ function HandCell({
       aria-label={hand.hand}
       data-out-of-range={inRange ? undefined : "true"}
       data-invalid={flagged ? "true" : undefined}
+      data-highlighted={highlighted ? "true" : undefined}
       className={`relative block aspect-square w-full overflow-hidden text-left focus:outline-2 focus:outline-white ${
         inRange ? "bg-slate-700" : "bg-slate-800"
-      } ${flagged ? "ring-2 ring-red-500 ring-inset" : ""}`}
+      } ${flagged ? "ring-2 ring-red-500 ring-inset" : ""} ${
+        highlighted ? "ring-2 ring-white ring-inset" : ""
+      }`}
       onMouseDown={
         onPaintStart
           ? (event) => {

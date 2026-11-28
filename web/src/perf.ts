@@ -30,36 +30,59 @@ export function useNodeTiming(key: string, ready: boolean): void {
   }, [key, ready]);
 }
 
-/** Prefix of the best response measure, for SC-005 (result shown less than 5 s after launch). */
-export const BEST_RESPONSE_MEASURE_PREFIX = "SC-005";
+/** Name of the mark that starts a measure with this prefix. */
+function startMark(prefix: string): string {
+  return `${prefix} start`;
+}
 
-const BEST_RESPONSE_START = `${BEST_RESPONSE_MEASURE_PREFIX} start`;
-
-/** Mark the launch of a best response, just before the request is sent. */
-export function markBestResponseStart(): void {
-  performance.clearMarks(BEST_RESPONSE_START);
-  performance.mark(BEST_RESPONSE_START);
+/** Mark the start of a measure, e.g. just before a request is sent. */
+function markStart(prefix: string): void {
+  performance.clearMarks(startMark(prefix));
+  performance.mark(startMark(prefix));
 }
 
 /**
- * Measure from the launch mark to the frame after the result of `jobId` is shown (`ready`).
- * Nothing is measured without a launch mark, e.g. after reloading a finished job.
+ * Measure from the start mark of `prefix` to the frame after `key` is shown (`ready`).
+ * Nothing is measured without a start mark, e.g. after reloading the page.
  */
-export function useBestResponseTiming(jobId: string, ready: boolean): void {
+function useTimingSinceMark(prefix: string, key: string, ready: boolean): void {
   useEffect(() => {
     if (!ready) return;
     const frame = requestAnimationFrame(() => {
-      if (performance.getEntriesByName(BEST_RESPONSE_START, "mark").length === 0) return;
-      const measure = performance.measure(`${BEST_RESPONSE_MEASURE_PREFIX} ${jobId}`, {
-        start: BEST_RESPONSE_START,
-      });
-      performance.clearMarks(BEST_RESPONSE_START);
+      const start = startMark(prefix);
+      if (performance.getEntriesByName(start, "mark").length === 0) return;
+      const measure = performance.measure(`${prefix} ${key}`, { start });
+      performance.clearMarks(start);
       if (import.meta.env.DEV) {
-        console.info(
-          `[${BEST_RESPONSE_MEASURE_PREFIX}] ${jobId} : ${Math.round(measure.duration)} ms`,
-        );
+        console.info(`[${prefix}] ${key} : ${Math.round(measure.duration)} ms`);
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [jobId, ready]);
+  }, [prefix, key, ready]);
+}
+
+/** Prefix of the best response measure, for SC-005 (result shown less than 5 s after launch). */
+export const BEST_RESPONSE_MEASURE_PREFIX = "SC-005";
+
+/** Mark the launch of a best response, just before the request is sent. */
+export function markBestResponseStart(): void {
+  markStart(BEST_RESPONSE_MEASURE_PREFIX);
+}
+
+/** Measure from the launch mark to the frame after the result of `jobId` is shown (`ready`). */
+export function useBestResponseTiming(jobId: string, ready: boolean): void {
+  useTimingSinceMark(BEST_RESPONSE_MEASURE_PREFIX, jobId, ready);
+}
+
+/** Prefix of the training measure, for SC-008 (next spot shown less than 300 ms after the click). */
+export const TRAINING_SPOT_MEASURE_PREFIX = "SC-008";
+
+/** Mark the request for the next training spot, when "next spot" is clicked. */
+export function markTrainingSpotStart(): void {
+  markStart(TRAINING_SPOT_MEASURE_PREFIX);
+}
+
+/** Measure from the "next spot" mark to the frame after the spot `key` is shown (`ready`). */
+export function useTrainingSpotTiming(key: string, ready: boolean): void {
+  useTimingSinceMark(TRAINING_SPOT_MEASURE_PREFIX, key, ready);
 }

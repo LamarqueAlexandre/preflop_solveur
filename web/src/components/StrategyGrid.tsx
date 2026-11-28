@@ -10,14 +10,18 @@ export interface StrategyGridProps {
   hands: readonly Hand[];
   /** Show this player's range instead of the actor's strategy (US2-3). */
   rangeOf?: Position | undefined;
+  /** Hand class outlined in the grid and detailed while no hand is hovered (US4-4). */
+  highlighted?: string | undefined;
 }
 
 /**
  * Hand grid with its legend and the hovered hand's details beside it (FR-019, FR-020);
- * with `rangeOf`, that player's range (US2-3).
+ * with `rangeOf`, that player's range (US2-3). The `highlighted` hand is outlined and
+ * detailed until another hand is hovered.
  */
-export function StrategyGrid({ actor, actions, hands, rangeOf }: StrategyGridProps) {
-  const [activeHand, setActiveHand] = useState<Hand | null>(null);
+export function StrategyGrid({ actor, actions, hands, rangeOf, highlighted }: StrategyGridProps) {
+  const [hoveredHand, setActiveHand] = useState<Hand | null>(null);
+  const activeHand = hoveredHand ?? hands.find((hand) => hand.hand === highlighted) ?? null;
   const colors = actionColors(actions);
   return (
     <div className="flex flex-col gap-4 md:flex-row">
@@ -28,6 +32,7 @@ export function StrategyGrid({ actor, actions, hands, rangeOf }: StrategyGridPro
           hands={hands}
           onActiveHandChange={setActiveHand}
           rangeOf={rangeOf}
+          highlighted={highlighted}
         />
         {rangeOf ? (
           <p className="flex items-center gap-1 text-xs">

@@ -20,6 +20,15 @@ export type BestResponse = Schemas["BestResponseOut"];
 export type HandGain = Schemas["HandGainOut"];
 export type HeroNode = Schemas["HeroNodeOut"];
 export type HeroHand = Schemas["HeroHandOut"];
+export type TrainingSessionInput = Schemas["TrainingSessionIn"];
+export type TrainingSession = Schemas["TrainingSessionOut"];
+export type TrainingSpot = Schemas["SpotOut"];
+export type SpotAction = Schemas["SpotActionOut"];
+export type Answer = Schemas["AnswerOut"];
+export type AnswerResult = Schemas["AnswerResultOut"];
+export type TrainingSummary = Schemas["TrainingSummaryOut"];
+export type SpotType = TrainingSpot["spot_type"];
+export type Grade = Answer["grade"];
 
 /** Order of the per-position arrays sent by the API (`reach`, `ev`, …). */
 export const POSITIONS: readonly Position[] = ["BTN", "SB", "BB"];
