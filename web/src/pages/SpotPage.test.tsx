@@ -194,8 +194,8 @@ describe("SpotPage", () => {
       node_id: "F-F",
       kind: "fold",
       history: [
-        { node_id: "root", actor: "BTN", kind: "F", amount: 0, label: "F" },
-        { node_id: "F", actor: "SB", kind: "F", amount: 0.5, label: "F" },
+        { node_id: "root", actor: "BTN", kind: "F", amount: 0, label: "F", text: "F" },
+        { node_id: "F", actor: "SB", kind: "F", amount: 0.5, label: "F", text: "F" },
       ],
       reached: true,
       pot: 1.5,

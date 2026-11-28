@@ -481,3 +481,33 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 - *Verrous en mémoire seulement (contexte React)* : perdus au rechargement de la page.
 
 **Conséquences.** Code : `web/src/bestResponse/locks.ts` et les pages `BestResponsePage`, `BestResponseResultPage`. Les verrous disparaissent quand on ferme l'onglet, et ils ne se partagent pas d'un onglet à l'autre.
+
+## D-025 — Libellés lisibles des actions
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : FR-021, FR-022, FR-023, FR-025, principe IV, D-020, D-021, D-024, issue #90
+
+**Contexte.** L'API envoyait comme libellé d'une action son jeton dans le moteur (`F`, `C`, `X`, `R2.0`, `A`), et l'interface l'affichait tel quel. Ce jeton sert aussi d'identifiant : dans les `node_id` (`R2.0-F-C`), dans les stratégies enregistrées (D-020), dans les réponses d'entraînement (D-021) et dans les verrous (D-024). Il doit donc rester stable. Le bon nom dépend du contexte (un call sans relance est un limp) : c'est une règle de poker, qui relève du moteur (principe IV).
+
+**Décision.**
+1. **Un champ `text` à côté de `label`**, calculé par le moteur (`engine.game.labels`). `label`, `child_id` et `node_id` ne changent pas. `text` est présent sur les actions d'un nœud, le fil d'actions, les nœuds du héros et les nœuds verrouillés d'une meilleure réponse, et sur les actions et l'historique d'un spot d'entraînement.
+2. **Format** :
+
+   | Jeton | Contexte | Texte |
+   |---|---|---|
+   | `F` | — | Fold |
+   | `X` | BB, aucune relance | Check |
+   | `C` | niveau 0 (personne n'a relancé) | Limp, pour le BTN comme pour la SB |
+   | `C` | niveau 1 ou plus | Call |
+   | `R<x>` | — | Raise x bb |
+   | `A` | — | All-in x bb |
+
+   Les montants sont la mise totale du joueur après l'action, avec au plus deux décimales et une virgule française (« Raise 2,5 bb »).
+3. **Seul contexte nécessaire : le niveau de relance du nœud.** On peut le recompter le long d'un chemin (`path_texts`), puisque dans l'arbre un all-in est toujours une relance. L'entraînement nomme ainsi ses spots sans recharger la solution (SC-008).
+
+**Alternatives écartées.**
+- *« Complete » pour le limp de la SB* : c'est l'usage de certains joueurs, mais il faut une règle de plus pour un gain faible. « Limp » est aussi le vocabulaire de GTO Wizard.
+- *Un nom par niveau (« Open », « Iso », « 3-bet », « 4-bet »)* : plus parlant, mais certains cas limites sont discutables, comme l'isolation après un limp. On pourra l'ajouter plus tard.
+- *Nommer les actions dans le front* : contraire au principe IV, puisque le nom dépend des règles du jeu.
+- *Remplacer `label` par le texte lisible* : casserait les identifiants, les URL et les stratégies enregistrées.
+
+**Conséquences.** Code : `engine/game/labels.py`, `api/actions.py`. Le front affiche `text` et garde `label` pour sa logique (verrous, stratégies enregistrées, réponses d'entraînement).

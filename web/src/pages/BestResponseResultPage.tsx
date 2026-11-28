@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
 import { apiGet, type BestResponse, type Job } from "../api/client";
-import { nodeChanged, nodeLabel } from "../bestResponse/comparison";
+import { nodeChanged, pathText } from "../bestResponse/comparison";
 import { GainGrid } from "../bestResponse/GainGrid";
 import { NodeComparison } from "../bestResponse/NodeComparison";
 import { EV_DISCLAIMER } from "../components/disclaimers";
@@ -69,11 +69,12 @@ function Result({ result }: { result: BestResponse }) {
         </p>
         <p className="text-sm">
           Nœuds verrouillés :{" "}
-          {result.locked_nodes.map((nodeId, i) => (
-            <span key={nodeId}>
-              {i > 0 && ", "}
-              <Link to={spotPath(result.fingerprint, nodeId)} className="underline">
-                {nodeLabel(nodeId)}
+          {result.locked.map((lock, i) => (
+            <span key={lock.node_id}>
+              {i > 0 && " ; "}
+              {lock.actor} à{" "}
+              <Link to={spotPath(result.fingerprint, lock.node_id)} className="underline">
+                {pathText(lock.history)}
               </Link>
             </span>
           ))}
@@ -96,7 +97,7 @@ function Result({ result }: { result: BestResponse }) {
               >
                 {result.nodes.map((node) => (
                   <option key={node.node_id} value={node.node_id}>
-                    {nodeLabel(node.node_id)}
+                    {pathText(node.history)}
                     {nodeChanged(node) ? " (modifié)" : ""}
                   </option>
                 ))}

@@ -53,7 +53,7 @@ export function RangeEditor({ node, strategy, rest, onChange, rejected }: RangeE
   const restId = useId();
   const brushId = useId();
   const topId = useId();
-  const label = actions[action]?.label ?? "";
+  const label = actions[action]?.text ?? "";
 
   const top = useMutation({
     mutationFn: (percent: number) =>
@@ -118,7 +118,7 @@ export function RangeEditor({ node, strategy, rest, onChange, rejected }: RangeE
                 className="inline-block size-3 rounded-sm"
                 style={{ backgroundColor: colors[i] }}
               />
-              {a.label}
+              {a.text}
               {i === rest ? " (reste)" : ""}
             </button>
           ))}
@@ -138,7 +138,7 @@ export function RangeEditor({ node, strategy, rest, onChange, rejected }: RangeE
           >
             {actions.map((a, i) => (
               <option key={a.child_id} value={i}>
-                {a.label}
+                {a.text}
               </option>
             ))}
             <option value="">Aucune action (compléter main par main)</option>
@@ -277,7 +277,7 @@ export function RangeEditor({ node, strategy, rest, onChange, rejected }: RangeE
               <ul>
                 {actions.map((a, i) => (
                   <li key={a.child_id} className="flex justify-between">
-                    <span>{a.label}</span>
+                    <span>{a.text}</span>
                     <span>{formatFrequency(hoveredHand.strategy[i] ?? 0)}</span>
                   </li>
                 ))}

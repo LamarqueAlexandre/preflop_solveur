@@ -3,7 +3,8 @@ import type { NodeAction } from "../api/client";
 import { ALL_IN_COLOR, actionColors, CALL_COLOR, FOLD_COLOR, RAISE_COLORS } from "./actionColors";
 
 function action(kind: NodeAction["kind"], amount: number): NodeAction {
-  return { kind, label: `${kind}${amount}`, amount, child_id: `${kind}${amount}` };
+  const label = `${kind}${amount}`;
+  return { kind, label, text: label, amount, child_id: label };
 }
 
 describe("actionColors", () => {
