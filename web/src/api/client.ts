@@ -8,6 +8,7 @@ export type DecisionNode = Schemas["DecisionNodeOut"];
 export type TerminalNode = Schemas["TerminalNodeOut"];
 export type NearestSolution = Schemas["NearestSolutionOut"];
 export type NodeAction = Schemas["ActionOut"];
+export type PathStep = Schemas["PathStepOut"];
 export type Hand = Schemas["HandOut"];
 export type Position = DecisionNode["actor"];
 
