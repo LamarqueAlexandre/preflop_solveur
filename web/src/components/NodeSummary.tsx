@@ -91,7 +91,7 @@ export function NodeSummary({ node, solution, actionPath }: NodeSummaryProps) {
                 {actionItem(
                   i,
                   <>
-                    <span>{action.label}</span>
+                    <span>{action.text}</span>
                     <span className="font-semibold">{formatFrequency(frequencies[i] ?? 0)}</span>
                   </>,
                 )}
@@ -106,7 +106,7 @@ export function NodeSummary({ node, solution, actionPath }: NodeSummaryProps) {
           </p>
           <ul aria-label="Actions" className="flex flex-wrap gap-x-3 gap-y-1">
             {actions.map((action, i) => (
-              <li key={action.child_id}>{actionItem(i, <span>{action.label}</span>)}</li>
+              <li key={action.child_id}>{actionItem(i, <span>{action.text}</span>)}</li>
             ))}
           </ul>
         </div>

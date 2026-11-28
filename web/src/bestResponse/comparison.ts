@@ -3,7 +3,7 @@
  * Presentation only; every number comes from the engine's best response (D-019).
  */
 
-import type { Hand, HandGain, HeroNode } from "../api/client";
+import type { Hand, HandGain, HeroNode, PathStep } from "../api/client";
 
 /** Strategy shown by the grid of a hero node. */
 export type CompareMode = "equilibrium" | "best";
@@ -34,9 +34,10 @@ export function nodeChanged(node: HeroNode): boolean {
   return node.hands.some((hand) => hand.frequency_gap.some((gap) => Math.abs(gap) > GAP_TOLERANCE));
 }
 
-/** Readable form of a node id built from action labels, e.g. "R2.0-F" → "R2.0 › F". */
-export function nodeLabel(nodeId: string): string {
-  return nodeId === "root" ? "Début du coup" : nodeId.split("-").join(" › ");
+/** One-line action path, e.g. "BTN Raise 2 bb › SB Fold"; the root is "Début du coup". */
+export function pathText(history: readonly PathStep[]): string {
+  if (history.length === 0) return "Début du coup";
+  return history.map((step) => `${step.actor} ${step.text}`).join(" › ");
 }
 
 /**

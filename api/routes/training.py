@@ -29,7 +29,7 @@ from api.schemas import (
     TrainingSummaryOut,
 )
 from api.training import AnswerConflictError, TrainingSession, TrainingSessionStore
-from engine.game import Action, Position
+from engine.game import Action, Position, path_texts
 from engine.library import SolutionStore
 from engine.training import (
     Answer,
@@ -71,11 +71,15 @@ def _session_out(session: TrainingSession) -> TrainingSessionOut:
     )
 
 
-def _action_out(action: Action) -> SpotActionOut:
-    return SpotActionOut(kind=action.kind.value, amount=action.amount, label=action.token)
+def _action_out(action: Action, text: str) -> SpotActionOut:
+    return SpotActionOut(
+        kind=action.kind.value, amount=action.amount, label=action.token, text=text
+    )
 
 
 def _spot_out(index: int, spot: Spot) -> SpotOut:
+    history = [action for _, action in spot.history]
+    texts = path_texts(history, spot.actions)  # stored spot: no tree to read levels from
     return SpotOut(
         index=index,
         fingerprint=spot.fingerprint,
@@ -84,12 +88,17 @@ def _spot_out(index: int, spot: Spot) -> SpotOut:
         hero=cast(PositionName, spot.hero.name),
         spot_type=spot.spot_type.value,
         history=[
-            HistoryActionOut(actor=cast(PositionName, player.name), **_action_out(a).model_dump())
-            for player, a in spot.history
+            HistoryActionOut(
+                actor=cast(PositionName, player.name), **_action_out(a, text).model_dump()
+            )
+            for (player, a), text in zip(spot.history, texts, strict=False)
         ],
         hand=spot.hand,
         cards=spot.cards_text or None,
-        actions=[_action_out(action) for action in spot.actions],
+        actions=[
+            _action_out(action, text)
+            for action, text in zip(spot.actions, texts[len(history) :], strict=True)
+        ],
     )
 
 

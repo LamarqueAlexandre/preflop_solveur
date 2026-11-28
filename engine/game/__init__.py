@@ -10,6 +10,7 @@ from engine.game.config import (
     default_sizing_table,
     tranche_of,
 )
+from engine.game.labels import action_text, path_texts
 from engine.game.pots import Pot, resolve_pots
 from engine.game.push_fold import build_heads_up_push_fold_tree, build_push_fold_tree
 from engine.game.tree import (
@@ -39,11 +40,13 @@ __all__ = [
     "TerminalKind",
     "Tranche",
     "TrancheSizings",
+    "action_text",
     "build_heads_up_push_fold_tree",
     "build_push_fold_tree",
     "build_tree",
     "default_configs",
     "default_sizing_table",
+    "path_texts",
     "resolve_pots",
     "tranche_of",
 ]

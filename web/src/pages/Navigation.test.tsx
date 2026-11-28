@@ -19,11 +19,11 @@ import {
 const FP = fingerprintOf(15);
 
 function action(kind: NodeAction["kind"], label: string, amount: number, child: string) {
-  return { kind, label, amount, child_id: child };
+  return { kind, label, text: label, amount, child_id: child };
 }
 
 function step(node_id: string, actor: PathStep["actor"], label: string): PathStep {
-  return { node_id, actor, kind: label === "F" ? "F" : "R", amount: 0, label };
+  return { node_id, actor, kind: label === "F" ? "F" : "R", amount: 0, label, text: label };
 }
 
 const ROOT = decisionNode(15, {

@@ -24,7 +24,7 @@ export function ActionPath({ fingerprint, history, actor }: ActionPathProps) {
               to={spotPath(fingerprint, step.node_id)}
               className="rounded bg-slate-800 px-2 py-0.5 hover:bg-slate-700"
             >
-              <span className="text-slate-400">{step.actor}</span> {step.label}
+              <span className="text-slate-400">{step.actor}</span> {step.text}
             </Link>
             <span aria-hidden="true" className="text-slate-600">
               ›

@@ -93,7 +93,7 @@ export function NodeComparison({ fingerprint, hero, node }: NodeComparisonProps)
                   className="inline-block size-3 rounded-sm"
                   style={{ backgroundColor: colors[i] }}
                 />
-                {action.label}
+                {action.text}
               </li>
             ))}
           </ul>
@@ -124,7 +124,7 @@ export function NodeComparison({ fingerprint, hero, node }: NodeComparisonProps)
                             className="mr-2 inline-block size-3 rounded-sm align-middle"
                             style={{ backgroundColor: colors[i] }}
                           />
-                          {action.label}
+                          {action.text}
                         </td>
                         <td>{formatFrequency(active.equilibrium[i] ?? 0)}</td>
                         <td>{formatFrequency(active.best[i] ?? 0)}</td>

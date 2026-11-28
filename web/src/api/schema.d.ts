@@ -290,8 +290,16 @@ export interface components {
              * @enum {string}
              */
             kind: "F" | "C" | "X" | "R" | "A";
-            /** Label */
+            /**
+             * Label
+             * @description Engine token, stable identifier, e.g. "R2.0"
+             */
             label: string;
+            /**
+             * Text
+             * @description Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)
+             */
+            text: string;
         };
         /** AnswerIn */
         AnswerIn: {
@@ -438,6 +446,11 @@ export interface components {
              * @description Limits of the computation (FR-018)
              */
             limitations: string[];
+            /**
+             * Locked
+             * @description Locked nodes, with their action path
+             */
+            locked: components["schemas"]["LockedNodeOut"][];
             /** Locked Nodes */
             locked_nodes: string[];
             /** Nodes */
@@ -588,6 +601,11 @@ export interface components {
             actions: components["schemas"]["ActionOut"][];
             /** Hands */
             hands: components["schemas"]["HeroHandOut"][];
+            /**
+             * History
+             * @description Actions from the root to this node
+             */
+            history: components["schemas"]["PathStepOut"][];
             /** Node Id */
             node_id: string;
         };
@@ -608,8 +626,16 @@ export interface components {
              * @enum {string}
              */
             kind: "F" | "C" | "X" | "R" | "A";
-            /** Label */
+            /**
+             * Label
+             * @description Engine token, stable identifier, e.g. "R2.0"
+             */
             label: string;
+            /**
+             * Text
+             * @description Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)
+             */
+            text: string;
         };
         /** InvalidStrategyDetail */
         InvalidStrategyDetail: {
@@ -649,6 +675,24 @@ export interface components {
             status: "pending" | "running" | "done" | "failed";
             /** Updated At */
             updated_at: string;
+        };
+        /**
+         * LockedNodeOut
+         * @description A node where a villain's strategy was locked.
+         */
+        LockedNodeOut: {
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "BTN" | "SB" | "BB";
+            /**
+             * History
+             * @description Actions from the root to this node
+             */
+            history: components["schemas"]["PathStepOut"][];
+            /** Node Id */
+            node_id: string;
         };
         /**
          * NearestSolutionOut
@@ -705,10 +749,18 @@ export interface components {
              * @enum {string}
              */
             kind: "F" | "C" | "X" | "R" | "A";
-            /** Label */
+            /**
+             * Label
+             * @description Engine token, stable identifier, e.g. "R2.0"
+             */
             label: string;
             /** Node Id */
             node_id: string;
+            /**
+             * Text
+             * @description Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)
+             */
+            text: string;
         };
         /**
          * SolutionOut
@@ -761,8 +813,16 @@ export interface components {
              * @enum {string}
              */
             kind: "F" | "C" | "X" | "R" | "A";
-            /** Label */
+            /**
+             * Label
+             * @description Engine token, stable identifier, e.g. "R2.0"
+             */
             label: string;
+            /**
+             * Text
+             * @description Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)
+             */
+            text: string;
         };
         /**
          * SpotOut

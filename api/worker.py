@@ -23,13 +23,14 @@ from typing import Any, Final, cast
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from api.actions import actions_out, path_out
 from api.jobs import JobStore
 from api.schemas import (
-    ActionOut,
     BestResponseOut,
     HandGainOut,
     HeroHandOut,
     HeroNodeOut,
+    LockedNodeOut,
     PositionName,
 )
 from engine.best_response import ExploitResult, exploit_solution
@@ -143,10 +144,8 @@ def best_response_out(
     nodes = [
         HeroNodeOut(
             node_id=node_id,
-            actions=[
-                ActionOut(kind=a.kind.value, amount=a.amount, label=a.token, child_id=child)
-                for a, child in zip(node.actions, solution.tree.node(node_id).children, strict=True)
-            ],
+            history=path_out(solution.tree, node_id),
+            actions=actions_out(solution.tree, node_id),
             hands=[
                 HeroHandOut(
                     hand=format_class(h),
@@ -164,6 +163,15 @@ def best_response_out(
         fingerprint=fingerprint,
         hero=cast(PositionName, result.hero.name),
         locked_nodes=list(result.locked_nodes),
+        locked=[
+            LockedNodeOut(
+                node_id=node_id,
+                actor=cast(PositionName, actor.name),
+                history=path_out(solution.tree, node_id),
+            )
+            for node_id in result.locked_nodes
+            if (actor := solution.tree.node(node_id).actor) is not None
+        ],
         value=result.value,
         equilibrium_ev=result.equilibrium_ev,
         gain=result.gain,

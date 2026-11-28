@@ -45,7 +45,7 @@ export function StrategyGrid({ actor, actions, hands, rangeOf }: StrategyGridPro
                   className="inline-block size-3 rounded-sm"
                   style={{ backgroundColor: colors[i] }}
                 />
-                {action.label}
+                {action.text}
               </li>
             ))}
           </ul>

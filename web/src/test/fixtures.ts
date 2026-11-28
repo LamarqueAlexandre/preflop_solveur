@@ -8,6 +8,7 @@ import type {
   HeroNode,
   Job,
   NodeAction,
+  PathStep,
   Solution,
 } from "../api/client";
 
@@ -28,9 +29,9 @@ function combos(row: number, col: number): number {
 
 /** BTN open spot: fold, raise to 2bb, all-in for 15bb. */
 export const OPEN_ACTIONS: NodeAction[] = [
-  { kind: "F", label: "Fold", amount: 0, child_id: "f" },
-  { kind: "R", label: "Raise 2", amount: 2, child_id: "r2" },
-  { kind: "A", label: "All-in 15", amount: 15, child_id: "a" },
+  { kind: "F", label: "Fold", text: "Fold", amount: 0, child_id: "f" },
+  { kind: "R", label: "Raise 2", text: "Raise 2", amount: 2, child_id: "r2" },
+  { kind: "A", label: "All-in 15", text: "All-in 15", amount: 15, child_id: "a" },
 ];
 
 /**
@@ -130,9 +131,14 @@ export function mockApi(replies: Record<string, Reply>) {
 
 /** SB facing the BTN raise to 2bb: fold, call, all-in for 15bb. */
 export const VS_RAISE_ACTIONS: NodeAction[] = [
-  { kind: "F", label: "Fold", amount: 0.5, child_id: "R2-F" },
-  { kind: "C", label: "Call", amount: 2, child_id: "R2-C" },
-  { kind: "A", label: "All-in 15", amount: 15, child_id: "R2-A" },
+  { kind: "F", label: "Fold", text: "Fold", amount: 0.5, child_id: "R2-F" },
+  { kind: "C", label: "Call", text: "Call", amount: 2, child_id: "R2-C" },
+  { kind: "A", label: "All-in 15", text: "All-in 15", amount: 15, child_id: "R2-A" },
+];
+
+/** Path to the SB node `R2`: the BTN raised to 2bb. */
+export const VS_RAISE_HISTORY: PathStep[] = [
+  { node_id: "root", actor: "BTN", kind: "R", amount: 2, label: "Raise 2", text: "Raise 2" },
 ];
 
 /** SB node after the BTN raise to 2bb (actions of `VS_RAISE_ACTIONS`). */
@@ -140,7 +146,7 @@ export function vsRaiseNode(depth: number): DecisionNode {
   return decisionNode(depth, {
     node_id: "R2",
     actor: "SB",
-    history: [{ node_id: "root", actor: "BTN", kind: "R", amount: 2, label: "Raise 2" }],
+    history: VS_RAISE_HISTORY,
     actions: VS_RAISE_ACTIONS,
     hands: openHands({}).map((hand) => ({ ...hand, reach: [0.5, 0.8, 1] })),
   });
@@ -161,7 +167,7 @@ export function heroNode(shoves: readonly string[], gain = 0.25): HeroNode {
       ev_gain: shove ? gain : 0,
     };
   });
-  return { node_id: "R2", actions: VS_RAISE_ACTIONS, hands };
+  return { node_id: "R2", history: VS_RAISE_HISTORY, actions: VS_RAISE_ACTIONS, hands };
 }
 
 /** Best response of the SB with the BTN locked at the root of the solution at `depth` bb. */
@@ -170,6 +176,7 @@ export function bestResponse(depth: number, overrides: Partial<BestResponse> = {
     fingerprint: fingerprintOf(depth),
     hero: "SB",
     locked_nodes: ["root"],
+    locked: [{ node_id: "root", actor: "BTN", history: [] }],
     value: 0.1234,
     equilibrium_ev: 0.0609,
     gain: 0.0625,
@@ -181,7 +188,16 @@ export function bestResponse(depth: number, overrides: Partial<BestResponse> = {
       gain: hand.hand === "A5s" ? 0.125 : 0,
     })),
     nodes: [
-      { node_id: "R2-C-X", actions: VS_RAISE_ACTIONS, hands: heroNode([]).hands },
+      {
+        node_id: "R2-C-X",
+        history: [
+          ...VS_RAISE_HISTORY,
+          { node_id: "R2", actor: "SB", kind: "C", amount: 2, label: "Call", text: "Call" },
+          { node_id: "R2-C", actor: "BB", kind: "X", amount: 2, label: "Check", text: "Check" },
+        ],
+        actions: VS_RAISE_ACTIONS,
+        hands: heroNode([]).hands,
+      },
       heroNode(["A5s", "K9s"]),
     ],
     limitations: ["Les vilains ne s'adaptent pas.", "Maximalement exploitante.", "Modèle."],

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { HandGain } from "../api/client";
 import { heroNode, openHands } from "../test/fixtures";
-import { comparedHands, gainColor, gainScale, nodeChanged, nodeLabel } from "./comparison";
+import { comparedHands, gainColor, gainScale, nodeChanged } from "./comparison";
 
 function gains(...values: (number | null)[]): HandGain[] {
   return values.map((gain, i) => ({ hand: `H${i}`, row: 0, col: i, combos: 4, gain }));
@@ -24,11 +24,6 @@ describe("comparison", () => {
   it("tells a node where the best response leaves equilibrium", () => {
     expect(nodeChanged(heroNode([]))).toBe(false);
     expect(nodeChanged(heroNode(["AA"]))).toBe(true);
-  });
-
-  it("shows a node id as its actions", () => {
-    expect(nodeLabel("root")).toBe("Début du coup");
-    expect(nodeLabel("R2.0-F-A")).toBe("R2.0 › F › A");
   });
 
   it("puts the chosen strategy on the node's hands, matched by name, at full height", () => {

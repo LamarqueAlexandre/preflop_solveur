@@ -69,7 +69,7 @@ export function HandDetails({ actor, actions, hand, rangeOf }: HandDetailsProps)
                       className="mr-2 inline-block size-3 rounded-sm align-middle"
                       style={{ backgroundColor: colors[i] }}
                     />
-                    {action.label}
+                    {action.text}
                   </td>
                   <td>{formatFrequency(hand.strategy[i] ?? 0)}</td>
                   <td>{formatEv(hand.action_ev[i])}</td>
