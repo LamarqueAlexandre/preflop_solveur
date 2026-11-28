@@ -307,3 +307,15 @@ class TrainingSummaryOut(BaseModel):
     total_loss: float = Field(description="Total EV loss, in bb")
     mean_loss: float = Field(description="Mean EV loss per answer, in bb")
     errors: list[AnswerOut] = Field(description="Answers not graded best, in session order")
+
+
+class TopHandOut(BaseModel):
+    hand: str = Field(description='Class notation, e.g. "AKs"')
+    frequency: float = Field(description="Share of the class in the range, 0 to 1")
+
+
+class TopRangeOut(BaseModel):
+    """Top X % range (D-023): the 169 classes in engine order."""
+
+    percent: float
+    hands: list[TopHandOut]

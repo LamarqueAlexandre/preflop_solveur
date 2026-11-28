@@ -7,3 +7,8 @@ export const ROOT_NODE_ID = "root";
 export function spotPath(fingerprint: string, nodeId: string = ROOT_NODE_ID): string {
   return `/solutions/${fingerprint}/${encodeURIComponent(nodeId)}`;
 }
+
+/** URL of the range editor of a node. */
+export function editorPath(fingerprint: string, nodeId: string): string {
+  return `${spotPath(fingerprint, nodeId)}/edit`;
+}

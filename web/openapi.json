@@ -1250,6 +1250,48 @@
         "title": "TerminalNodeOut",
         "type": "object"
       },
+      "TopHandOut": {
+        "properties": {
+          "frequency": {
+            "description": "Share of the class in the range, 0 to 1",
+            "title": "Frequency",
+            "type": "number"
+          },
+          "hand": {
+            "description": "Class notation, e.g. \"AKs\"",
+            "title": "Hand",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hand",
+          "frequency"
+        ],
+        "title": "TopHandOut",
+        "type": "object"
+      },
+      "TopRangeOut": {
+        "description": "Top X % range (D-023): the 169 classes in engine order.",
+        "properties": {
+          "hands": {
+            "items": {
+              "$ref": "#/components/schemas/TopHandOut"
+            },
+            "title": "Hands",
+            "type": "array"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "number"
+          }
+        },
+        "required": [
+          "percent",
+          "hands"
+        ],
+        "title": "TopRangeOut",
+        "type": "object"
+      },
       "TrainingSessionIn": {
         "description": "Filters of a training session (US4 scenario 1); an empty list means all.",
         "properties": {
@@ -1882,6 +1924,63 @@
         "summary": "Read Job",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/ranges/top": {
+      "get": {
+        "description": "Best ``percent`` % of the hands by equity against a random hand; the last class\ntaken may be partial so that the range holds exactly ``percent`` % of the combos.",
+        "operationId": "top_ranges_top_get",
+        "parameters": [
+          {
+            "description": "Share of the 1326 combos",
+            "in": "query",
+            "name": "percent",
+            "required": true,
+            "schema": {
+              "description": "Share of the 1326 combos",
+              "maximum": 100,
+              "minimum": 0,
+              "title": "Percent",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopRangeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Top",
+        "tags": [
+          "ranges"
         ]
       }
     },

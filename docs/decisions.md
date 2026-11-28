@@ -443,3 +443,21 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 - *CORS dans l'API* : inutile tant que le front passe par le proxy en développement et sera servi sur la même origine en production.
 
 **Conséquences.** Code : `web/`, `api/openapi.py`, job `web` de la CI. Les commandes sont dans `CLAUDE.md`. Smart App Control (Windows 11) bloque Biome et rolldown (le moteur de Vite 8) : la procédure d'installation du poste l'indique.
+
+## D-023 — Classement des mains pour « top X % » dans l'éditeur de range
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : US3 (scénario 1), FR-023, issue #39
+
+**Contexte.** L'éditeur de range propose des raccourcis « top X % ». Il faut donc ordonner les 169 classes de la meilleure à la moins bonne, et décider comment couper quand X % des combos tombe au milieu d'une classe. La spec ne fixe ni l'un ni l'autre, et le moteur n'avait aucun classement.
+
+**Décision.**
+1. **Critère : équité tout-à-tapis contre une main aléatoire**, calculée depuis les tenseurs d'équité du moteur : `Σ_{b,c} W·E2[a,b,c] / Σ_{b,c} W[a,b,c]`. La troisième main, morte, est aléatoire elle aussi, donc elle ne change pas l'espérance. À égalité, l'ordre du moteur départage. C'est le classement de PokerStove et d'Equilab : un « top 20 % » donne la range attendue par un joueur.
+2. **Coupe exacte** : les classes sont prises entières dans l'ordre du classement, et la dernière est prise en partie pour que la range compte exactement X % des 1326 combos. Exemple : à 10 %, A8s est prise à 65 %.
+3. **Pourcentage de toutes les mains distribuées** (1326 combos), pas de la range du vilain au nœud. Au premier passage de parole, c'est la même chose.
+
+**Alternatives écartées.**
+- *Équité contre deux mains aléatoires* : plus proche du 3-max, mais ne correspond à aucun outil connu, donc moins prévisible.
+- *Classement tiré de l'équilibre* (fréquence d'ouverture ou de push) : il dépend de la profondeur et du profil de réalisation, et un raccourci de saisie doit être stable.
+- *Classes entières seulement* : un « top 10 % » qui en contient 9,6 ou 10,5 surprend.
+
+**Conséquences.** Code : `engine/ranges/ranking.py`, route `GET /ranges/top`. Explications : `docs/notes/classement-mains.md`. Validation : sur les vrais tenseurs, AA 85,2 %, KK 82,4 %, 72o 34,6 % et 32o 32,3 % contre une main aléatoire, comme les valeurs publiées.

@@ -103,14 +103,18 @@ export function decisionNode(depth: number, overrides: Partial<DecisionNode> = {
 export type Reply = [status: number, body: unknown];
 
 /**
- * Stub `fetch` with answers keyed by API path (without the `/api` prefix, query included);
- * an unknown path answers 404.
+ * Stub `fetch` with answers keyed by API path (without the `/api` prefix, query included),
+ * or by "METHOD path" for another method than GET; an unknown request answers 404.
  */
 export function mockApi(replies: Record<string, Reply>) {
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input).replace(/^\/api/, "");
-    const [status, body] = replies[path] ?? [404, { detail: `no stub for ${path}` }];
-    return new Response(JSON.stringify(body), { status });
+    const method = init?.method ?? "GET";
+    const reply = replies[`${method} ${path}`] ?? (method === "GET" ? replies[path] : undefined);
+    const [status, body] = reply ?? [404, { detail: `no stub for ${method} ${path}` }];
+    return status === 204
+      ? new Response(null, { status })
+      : new Response(JSON.stringify(body), { status });
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
