@@ -4,6 +4,13 @@ import type { components } from "./schema";
 
 export type Schemas = components["schemas"];
 export type Solution = Schemas["SolutionOut"];
+export type DecisionNode = Schemas["DecisionNodeOut"];
+export type NodeAction = Schemas["ActionOut"];
+export type Hand = Schemas["HandOut"];
+export type Position = DecisionNode["actor"];
+
+/** Order of the per-position arrays sent by the API (`reach`, `ev`, …). */
+export const POSITIONS: readonly Position[] = ["BTN", "SB", "BB"];
 
 /** Prefix proxied to the API by the dev server (see vite.config.ts). */
 export const API_PREFIX = "/api";
