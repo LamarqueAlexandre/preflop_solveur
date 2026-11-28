@@ -56,3 +56,13 @@ export function formatGap(gap: number): string {
   const points = Math.abs(gap) < 0.0005 ? 0 : gap * 100;
   return `${pointsNumber.format(points)} pts`;
 }
+
+const lossNumber = new Intl.NumberFormat("fr-FR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** An EV loss in bb, never negative and without sign, e.g. 0.1234 → "0,12 bb". */
+export function formatLoss(loss: number): string {
+  return `${lossNumber.format(Math.max(loss, 0))} bb`;
+}

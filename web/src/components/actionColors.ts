@@ -17,7 +17,7 @@ export const ALL_IN_COLOR = "#7f1d1d";
 const DARKEST_RAISE = "#b91c1c";
 
 /** Colour of each action, in action order; larger raises get darker shades. */
-export function actionColors(actions: readonly NodeAction[]): string[] {
+export function actionColors(actions: readonly Pick<NodeAction, "kind" | "amount">[]): string[] {
   const raiseAmounts = [
     ...new Set(actions.filter((a) => a.kind === "R").map((a) => a.amount)),
   ].sort((a, b) => a - b);
