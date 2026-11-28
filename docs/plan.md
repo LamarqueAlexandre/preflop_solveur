@@ -176,6 +176,7 @@ Une action dont la fréquence d'équilibre est non nulle compte comme correcte (
   - vue de comparaison (FR-024) ;
   - mode entraînement (FR-025).
 - Tests : Vitest et Testing Library, en commençant par la grille 13×13.
+- Outillage (D-022) : npm, Biome pour le lint et le format, types de l'API générés depuis `web/openapi.json` (écrit par `python -m api.openapi`), proxy `/api` du serveur de dev vers l'API.
 - Toute exploitabilité ou EV affichée rappelle qu'elle est relative au modèle et au profil de réalisation (principe II).
 
 ---
@@ -217,6 +218,7 @@ Le batch du lot 6 peut tourner pendant le développement des lots 7 à 9.
 - **Python (runtime)** : `numpy`, `fastapi`, `uvicorn`, `pydantic`. `numba` (justifié par le spike du lot 2, décision D-010 ; ajouté à l'issue #8).
 - **Python (dev)** : `pytest`, `pytest-benchmark`, `hypothesis`, `httpx`, `ruff`, `mypy`.
 - **Front** : `react`, `react-dom`, `react-router`, `@tanstack/react-query`, `tailwindcss`, `vite`, `typescript`, `vitest`, `@testing-library/react`, `jsdom`, `openapi-typescript`.
+- **Front (ajoutées à l'issue #35, D-022)** : `@vitejs/plugin-react`, `@tailwindcss/vite`, `@types/react`, `@types/react-dom`, `@testing-library/jest-dom`, `@testing-library/user-event`, `@biomejs/biome`.
 
 ---
 
