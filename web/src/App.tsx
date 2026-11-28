@@ -1,4 +1,6 @@
 import { Link, Outlet, type RouteObject } from "react-router";
+import { BestResponsePage } from "./pages/BestResponsePage";
+import { BestResponseResultPage } from "./pages/BestResponseResultPage";
 import { EditorPage } from "./pages/EditorPage";
 import { SolutionsPage } from "./pages/SolutionsPage";
 import { SpotPage } from "./pages/SpotPage";
@@ -28,6 +30,8 @@ export const routes: RouteObject[] = [
       { path: "solutions/:fingerprint", element: <SpotPage /> },
       { path: "solutions/:fingerprint/:nodeId", element: <SpotPage /> },
       { path: "solutions/:fingerprint/:nodeId/edit", element: <EditorPage /> },
+      { path: "solutions/:fingerprint/best-response", element: <BestResponsePage /> },
+      { path: "best-response/:jobId", element: <BestResponseResultPage /> },
     ],
   },
 ];

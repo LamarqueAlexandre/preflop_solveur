@@ -370,6 +370,7 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 4. **Résultat complet dans le job** : totaux, gain par main, et pour chaque nœud du héros, l'équilibre, la meilleure réponse, l'écart de fréquence et l'EV gagnée pour chaque main, plus les limites du calcul (FR-018). Environ 0,5 Mo à 15bb.
 5. **Cache local au worker** : chaque process de calcul garde les tenseurs, ainsi que les `TerminalValues` des 4 dernières solutions. C'est un cache de calcul, pas un état de l'API : le perdre ne coûte que du temps.
 6. **Tenseurs incohérents** : si l'empreinte des tenseurs de l'API diffère de celle de la solution, le job échoue avec un message explicite (D-016).
+7. **Préchauffage** (ajout de l'issue #40, pour SC-005) : au démarrage, l'API lance ses process de calcul, et chacun charge les tenseurs avant son premier job. Si ce chargement échoue, l'erreur est seulement journalisée, pour ne pas casser le pool, et chaque job signale lui-même les tenseurs manquants. Mesure à 25bb, premier calcul après un démarrage : 4,96 s sans préchauffage, 2,86 s avec (calcul lancé 10 s après le démarrage), 4,4 s si on le lance pendant le préchauffage. Il reste à payer, une fois par solution, la construction des valeurs terminales (environ 2,5 s).
 
 **Alternatives écartées.**
 - *Verrous indexés par notation de main (`{"AKs": [...]}`)* : plus lisibles, mais il faut une règle pour les mains absentes. Le front fait la conversion.
@@ -461,3 +462,22 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 - *Classes entières seulement* : un « top 10 % » qui en contient 9,6 ou 10,5 surprend.
 
 **Conséquences.** Code : `engine/ranges/ranking.py`, route `GET /ranges/top`. Explications : `docs/notes/classement-mains.md`. Validation : sur les vrais tenseurs, AA 85,2 %, KK 82,4 %, 72o 34,6 % et 32o 32,3 % contre une main aléatoire, comme les valeurs publiées.
+
+## D-024 — Verrous en attente d'une meilleure réponse : gardés par le front
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : US3 (scénarios 1 à 3), FR-014, FR-024, D-019, plan § 5, issue #40
+
+**Contexte.** US3 demande de fixer la stratégie d'un vilain « à un ou plusieurs nœuds », et `POST /best-response` accepte plusieurs verrous (D-019). Mais l'éditeur de range (#39) travaille sur un seul nœud, et son état disparaît quand on change de page. Il faut donc garder quelque part les verrous déjà posés en attendant le calcul. Le plan (§ 5) veut que le front n'ait pas d'état caché : le nœud courant est dans l'URL.
+
+**Décision.**
+1. **Une liste de verrous par solution, dans le `sessionStorage` du navigateur** (clé `preflop.locks.<empreinte>`). Chaque verrou garde le nœud, le joueur, le fil d'actions, les libellés des actions et la matrice actions × classes, dans l'ordre du nœud. Verrouiller un nœud déjà verrouillé remplace son verrou.
+2. **C'est un état de saisie**, comme un formulaire, pas un résultat : le job, lui, est dans l'URL (`/best-response/<job>`) et dans SQLite. Une meilleure réponse se recharge et se partage donc sans dépendre de ce stockage.
+3. **Le héros** est choisi parmi les joueurs qui ne sont verrouillés nulle part, puisque le moteur refuse de verrouiller le héros.
+4. **L'éditeur rouvre un nœud verrouillé avec sa stratégie verrouillée**, ce qui permet de l'ajuster.
+
+**Alternatives écartées.**
+- *Verrous dans l'URL, sous forme de références à des stratégies enregistrées* : aucun état caché, mais il faut enregistrer chaque stratégie avant de pouvoir la verrouiller, même pour un essai.
+- *Un seul verrou, lancé depuis l'éditeur* : plus simple, mais on ne couvre pas « plusieurs nœuds ».
+- *Verrous en mémoire seulement (contexte React)* : perdus au rechargement de la page.
+
+**Conséquences.** Code : `web/src/bestResponse/locks.ts` et les pages `BestResponsePage`, `BestResponseResultPage`. Les verrous disparaissent quand on ferme l'onglet, et ils ne se partagent pas d'un onglet à l'autre.

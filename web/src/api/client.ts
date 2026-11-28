@@ -15,6 +15,11 @@ export type VillainStrategy = Schemas["VillainStrategyOut"];
 export type VillainStrategySummary = Schemas["VillainStrategySummaryOut"];
 export type VillainStrategyInput = Schemas["VillainStrategyIn"];
 export type TopRange = Schemas["TopRangeOut"];
+export type Job = Schemas["JobOut"];
+export type BestResponse = Schemas["BestResponseOut"];
+export type HandGain = Schemas["HandGainOut"];
+export type HeroNode = Schemas["HeroNodeOut"];
+export type HeroHand = Schemas["HeroHandOut"];
 
 /** Order of the per-position arrays sent by the API (`reach`, `ev`, …). */
 export const POSITIONS: readonly Position[] = ["BTN", "SB", "BB"];
