@@ -399,3 +399,52 @@ def test_invariants_on_every_default_config(config: GameConfig) -> None:
             else:  # FLOP
                 assert len(behind) >= 2
                 assert len({node.contributions[i] for i in live}) == 1
+
+
+# --- Path to a node (FR-022) --------------------------------------------------------------
+
+
+def path_text(game: GameTree, node_id: str) -> list[tuple[str, str, str]]:
+    return [(step.node_id, step.actor.name, step.action.token) for step in game.path(node_id)]
+
+
+def test_root_has_an_empty_path() -> None:
+    assert tree(5.0).path(ROOT_ID) == ()
+
+
+def test_path_skips_the_folded_player() -> None:
+    # BTN folds, SB limps, BB shoves: the SB speaks next, the BTN is out.
+    assert path_text(tree(5.0), "F-C-A-F") == [
+        (ROOT_ID, "BTN", "F"),
+        ("F", "SB", "C"),
+        ("F-C", "BB", "A"),
+        ("F-C-A", "SB", "F"),
+    ]
+
+
+def test_path_wraps_around_to_the_button() -> None:
+    # BTN limps, SB shoves, BB folds: the BTN closes the action.
+    assert path_text(tree(5.0), "C-A-F-C") == [
+        (ROOT_ID, "BTN", "C"),
+        ("C", "SB", "A"),
+        ("C-A", "BB", "F"),
+        ("C-A-F", "BTN", "C"),
+    ]
+
+
+@pytest.mark.parametrize("stack", [5.0, 15.0, 25.0])
+def test_path_replays_the_tree_to_every_node(stack: float) -> None:
+    game = tree(stack)
+    for node in game:
+        current = ROOT_ID
+        for step in game.path(node.id):
+            parent = game.node(current)
+            assert step.node_id == current
+            assert step.actor == parent.actor
+            current = parent.children[parent.actions.index(step.action)]
+        assert current == node.id
+
+
+def test_path_of_an_unknown_node_is_an_error() -> None:
+    with pytest.raises(KeyError):
+        tree(5.0).path("Z")

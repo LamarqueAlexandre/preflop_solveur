@@ -1,33 +1,83 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import {
   ApiError,
   apiGet,
   type DecisionNode,
+  POSITIONS,
+  type Position,
   type Solution,
   type TerminalNode,
 } from "../api/client";
 import { solutionsQuery } from "../api/queries";
+import { ActionPath } from "../components/ActionPath";
 import { DepthPicker } from "../components/DepthPicker";
 import { NodeSummary } from "../components/NodeSummary";
 import { SpotPicker } from "../components/SpotPicker";
 import { StrategyGrid } from "../components/StrategyGrid";
 import { TerminalSummary } from "../components/TerminalSummary";
+import { ViewPicker } from "../components/ViewPicker";
 import { ROOT_NODE_ID, spotPath } from "../paths";
 import { useNodeTiming } from "../perf";
 
-function NodeView({ node, solution }: { node: DecisionNode; solution: Solution | undefined }) {
+/** Search parameter holding the player whose range the grid shows (US2-3). */
+export const RANGE_PARAM = "range";
+
+/** Player named by the `range` parameter, if they are still in the hand. */
+function rangeFromParam(value: string | null, node: DecisionNode): Position | undefined {
+  const index = POSITIONS.findIndex((p) => p === value);
+  const player = POSITIONS[index];
+  return player && !node.folded[index] ? player : undefined;
+}
+
+interface NodeViewProps {
+  node: DecisionNode;
+  solution: Solution | undefined;
+  rangeOf: Position | undefined;
+  onRangeOfChange: (rangeOf: Position | undefined) => void;
+}
+
+function NodeView({ node, solution, rangeOf, onRangeOfChange }: NodeViewProps) {
   return (
     <div className="space-y-4">
-      <NodeSummary node={node} solution={solution} />
-      <StrategyGrid actor={node.actor} actions={node.actions} hands={node.hands} />
+      <ActionPath fingerprint={node.fingerprint} history={node.history} actor={node.actor} />
+      <NodeSummary
+        node={node}
+        solution={solution}
+        actionPath={(action) => spotPath(node.fingerprint, action.child_id)}
+      />
+      {node.summary.reached ? (
+        <>
+          <ViewPicker
+            actor={node.actor}
+            folded={node.folded}
+            rangeOf={rangeOf}
+            onChange={onRangeOfChange}
+          />
+          <StrategyGrid
+            actor={node.actor}
+            actions={node.actions}
+            hands={node.hands}
+            rangeOf={rangeOf}
+          />
+        </>
+      ) : (
+        <p
+          role="note"
+          className="rounded border border-slate-800 bg-slate-900 p-6 text-center text-slate-400"
+        >
+          Aucune main n’atteint ce nœud à l’équilibre : la stratégie affichée ici n’aurait pas de
+          sens. Revenez en arrière avec le fil d’actions.
+        </p>
+      )}
     </div>
   );
 }
 
 /**
- * One spot of one solution (US1): depth and spot choice, node summary and strategy grid.
- * The solution and the node are in the URL (`/solutions/:fingerprint/:nodeId`).
+ * One node of one solution (US1, US2): depth and spot choice, action path, node summary
+ * with links to the next nodes, and strategy grid. The solution, the node and the range
+ * shown are in the URL (`/solutions/:fingerprint/:nodeId?range=SB`).
  */
 export function SpotPage() {
   const { fingerprint = "", nodeId = ROOT_NODE_ID } = useParams();
@@ -41,6 +91,9 @@ export function SpotPage() {
   });
   useNodeTiming(spotPath(fingerprint, nodeId), node.isSuccess);
   const solution = solutions.data?.find((s) => s.fingerprint === fingerprint);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const setRangeOf = (player: Position | undefined) =>
+    setSearchParams(player ? { [RANGE_PARAM]: player } : {});
 
   return (
     <section className="space-y-4">
@@ -72,8 +125,20 @@ export function SpotPage() {
           )}
         </div>
       )}
-      {node.data?.type === "decision" && <NodeView node={node.data} solution={solution} />}
-      {node.data?.type === "terminal" && <TerminalSummary node={node.data} />}
+      {node.data?.type === "decision" && (
+        <NodeView
+          node={node.data}
+          solution={solution}
+          rangeOf={rangeFromParam(searchParams.get(RANGE_PARAM), node.data)}
+          onRangeOfChange={setRangeOf}
+        />
+      )}
+      {node.data?.type === "terminal" && (
+        <div className="space-y-4">
+          <ActionPath fingerprint={node.data.fingerprint} history={node.data.history} />
+          <TerminalSummary node={node.data} />
+        </div>
+      )}
     </section>
   );
 }

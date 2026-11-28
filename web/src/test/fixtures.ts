@@ -81,6 +81,8 @@ export function decisionNode(depth: number, overrides: Partial<DecisionNode> = {
     fingerprint: fingerprintOf(depth),
     node_id: "root",
     actor: "BTN",
+    history: [],
+    folded: [false, false, false],
     actions: OPEN_ACTIONS,
     summary: {
       reached: true,

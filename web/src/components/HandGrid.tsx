@@ -11,18 +11,29 @@ export interface HandGridProps {
   hands: readonly Hand[];
   /** Called with the hand under the pointer or keyboard focus, `null` when it leaves. */
   onActiveHandChange?: (hand: Hand | null) => void;
+  /** Show this player's range (US2-3) instead of the actor's strategy. */
+  rangeOf?: Position | undefined;
+}
+
+/** Colour of a range shown alone (no strategy). */
+export const RANGE_COLOR = "#a78bfa";
+
+/** Reach of a hand for any player: the share of its combos that get to this node. */
+export function playerReach(hand: Hand, player: Position): number {
+  return hand.reach[POSITIONS.indexOf(player)] ?? 0;
 }
 
 /** Actor's reach of a hand, i.e. the share of its combos that get to this node. */
 export function actorReach(hand: Hand, actor: Position): number {
-  return hand.reach[POSITIONS.indexOf(actor)] ?? 0;
+  return playerReach(hand, actor);
 }
 
 /**
  * 13x13 hand grid; each cell shows the actor's action mix as a stacked bar whose height is
- * the actor's reach of the hand (FR-019).
+ * the actor's reach of the hand (FR-019). With `rangeOf`, a single bar as high as that
+ * player's reach (US2-3).
  */
-export function HandGrid({ actor, actions, hands, onActiveHandChange }: HandGridProps) {
+export function HandGrid({ actor, actions, hands, onActiveHandChange, rangeOf }: HandGridProps) {
   const colors = actionColors(actions);
   const cells: (Hand | undefined)[][] = Array.from({ length: SIZE }, () =>
     Array<Hand | undefined>(SIZE).fill(undefined),
@@ -51,9 +62,8 @@ export function HandGrid({ actor, actions, hands, onActiveHandChange }: HandGrid
                 {hand && (
                   <HandCell
                     hand={hand}
-                    actions={actions}
-                    colors={colors}
-                    reach={actorReach(hand, actor)}
+                    segments={rangeOf ? RANGE_SEGMENT : strategySegments(hand, actions, colors)}
+                    reach={playerReach(hand, rangeOf ?? actor)}
                     onActivate={() => onActiveHandChange?.(hand)}
                     onDeactivate={() => onActiveHandChange?.(null)}
                   />
@@ -67,16 +77,47 @@ export function HandGrid({ actor, actions, hands, onActiveHandChange }: HandGrid
   );
 }
 
+interface Segment {
+  key: string;
+  testId: string;
+  width: number;
+  color: string;
+}
+
+const RANGE_SEGMENT: readonly Segment[] = [
+  { key: "range", testId: "segment-range", width: 1, color: RANGE_COLOR },
+];
+
+/** One segment per action the hand plays, as wide as its frequency. */
+function strategySegments(
+  hand: Hand,
+  actions: readonly NodeAction[],
+  colors: readonly string[],
+): Segment[] {
+  return actions.flatMap((action, i) => {
+    const frequency = hand.strategy[i] ?? 0;
+    return frequency > 0
+      ? [
+          {
+            key: action.child_id,
+            testId: `segment-${action.label}`,
+            width: frequency,
+            color: colors[i] ?? "",
+          },
+        ]
+      : [];
+  });
+}
+
 interface HandCellProps {
   hand: Hand;
-  actions: readonly NodeAction[];
-  colors: readonly string[];
+  segments: readonly Segment[];
   reach: number;
   onActivate: () => void;
   onDeactivate: () => void;
 }
 
-function HandCell({ hand, actions, colors, reach, onActivate, onDeactivate }: HandCellProps) {
+function HandCell({ hand, segments, reach, onActivate, onDeactivate }: HandCellProps) {
   const inRange = reach > 0;
   return (
     <button
@@ -97,16 +138,13 @@ function HandCell({ hand, actions, colors, reach, onActivate, onDeactivate }: Ha
           className="absolute inset-x-0 bottom-0 flex"
           style={{ height: `${reach * 100}%` }}
         >
-          {actions.map((action, i) => {
-            const frequency = hand.strategy[i] ?? 0;
-            return frequency > 0 ? (
-              <div
-                key={action.child_id}
-                data-testid={`segment-${action.label}`}
-                style={{ width: `${frequency * 100}%`, backgroundColor: colors[i] }}
-              />
-            ) : null;
-          })}
+          {segments.map((segment) => (
+            <div
+              key={segment.key}
+              data-testid={segment.testId}
+              style={{ width: `${segment.width * 100}%`, backgroundColor: segment.color }}
+            />
+          ))}
         </div>
       )}
       <span

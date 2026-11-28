@@ -52,6 +52,16 @@ class HandOut(BaseModel):
     reach: list[float] = Field(description="Reach of BTN, SB, BB holding this hand")
 
 
+class PathStepOut(BaseModel):
+    """One action on the way to a node: ``actor`` played it at ``node_id`` (FR-022)."""
+
+    node_id: str
+    actor: PositionName
+    kind: ActionKindName
+    amount: float = Field(description="Actor's total contribution after the action, in bb")
+    label: str
+
+
 class NodeSummaryOut(BaseModel):
     reached: bool
     frequencies: list[float] | None = Field(description="Range-wide frequency of each action")
@@ -65,6 +75,8 @@ class DecisionNodeOut(BaseModel):
     fingerprint: str
     node_id: str
     actor: PositionName
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
+    folded: tuple[bool, bool, bool] = Field(description="Whether BTN, SB, BB have folded")
     actions: list[ActionOut]
     summary: NodeSummaryOut
     nash_conv_percent: float
@@ -78,6 +90,7 @@ class TerminalNodeOut(BaseModel):
     fingerprint: str
     node_id: str
     kind: TerminalKindName
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
     reached: bool
     pot: float
     contributions: tuple[float, float, float]

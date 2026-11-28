@@ -160,6 +160,33 @@ def test_navigation_to_a_child(client: TestClient, fp: dict[str, str]) -> None:
     assert child["node_id"] == child_id
 
 
+def test_root_has_no_history_and_nobody_folded(client: TestClient, fp: dict[str, str]) -> None:
+    body = client.get(f"/solutions/{fp['15']}/nodes/{ROOT_ID}").json()
+    assert body["history"] == []
+    assert body["folded"] == [False, False, False]
+
+
+def test_history_and_folded_players_of_a_decision_node(
+    client: TestClient, fp: dict[str, str]
+) -> None:
+    """BTN folds, SB limps: the BB speaks, the BTN is out (FR-022)."""
+    body = client.get(f"/solutions/{fp['15']}/nodes/F-C").json()
+    assert body["actor"] == "BB"
+    assert body["folded"] == [True, False, False]
+    assert body["history"] == [
+        {"node_id": ROOT_ID, "actor": "BTN", "kind": "F", "amount": 0.0, "label": "F"},
+        {"node_id": "F", "actor": "SB", "kind": "C", "amount": 1.0, "label": "C"},
+    ]
+
+
+def test_history_of_a_terminal_node(client: TestClient, fp: dict[str, str]) -> None:
+    body = client.get(f"/solutions/{fp['15']}/nodes/F-F").json()
+    assert [(step["node_id"], step["actor"], step["label"]) for step in body["history"]] == [
+        (ROOT_ID, "BTN", "F"),
+        ("F", "SB", "F"),
+    ]
+
+
 def test_terminal_node(client: TestClient, fp: dict[str, str]) -> None:
     """Everybody folds to the BB, who wins the blinds: +0.5bb, SB -0.5bb."""
     body = client.get(f"/solutions/{fp['15']}/nodes/F-F").json()
