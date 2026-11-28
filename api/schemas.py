@@ -35,7 +35,8 @@ class NearestSolutionOut(BaseModel):
 class ActionOut(BaseModel):
     kind: ActionKindName
     amount: float = Field(description="Actor's total contribution after the action, in bb")
-    label: str
+    label: str = Field(description='Engine token, stable identifier, e.g. "R2.0"')
+    text: str = Field(description='Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)')
     child_id: str
 
 
@@ -59,7 +60,8 @@ class PathStepOut(BaseModel):
     actor: PositionName
     kind: ActionKindName
     amount: float = Field(description="Actor's total contribution after the action, in bb")
-    label: str
+    label: str = Field(description='Engine token, stable identifier, e.g. "R2.0"')
+    text: str = Field(description='Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)')
 
 
 class NodeSummaryOut(BaseModel):
@@ -143,8 +145,17 @@ class HeroNodeOut(BaseModel):
     """Comparison with equilibrium at one decision node of the hero (FR-016)."""
 
     node_id: str
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
     actions: list[ActionOut]
     hands: list[HeroHandOut]
+
+
+class LockedNodeOut(BaseModel):
+    """A node where a villain's strategy was locked."""
+
+    node_id: str
+    actor: PositionName
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
 
 
 class BestResponseOut(BaseModel):
@@ -153,6 +164,7 @@ class BestResponseOut(BaseModel):
     fingerprint: str
     hero: PositionName
     locked_nodes: list[str]
+    locked: list[LockedNodeOut] = Field(description="Locked nodes, with their action path")
     value: float = Field(description="Hero EV with the best response")
     equilibrium_ev: float = Field(description="Hero EV with equilibrium, same villains")
     gain: float = Field(description="value - equilibrium_ev")
@@ -251,7 +263,8 @@ class TrainingSessionOut(BaseModel):
 class SpotActionOut(BaseModel):
     kind: ActionKindName
     amount: float = Field(description="Actor's total contribution after the action, in bb")
-    label: str
+    label: str = Field(description='Engine token, stable identifier, e.g. "R2.0"')
+    text: str = Field(description='Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)')
 
 
 class HistoryActionOut(SpotActionOut):

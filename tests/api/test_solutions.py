@@ -174,8 +174,22 @@ def test_history_and_folded_players_of_a_decision_node(
     assert body["actor"] == "BB"
     assert body["folded"] == [True, False, False]
     assert body["history"] == [
-        {"node_id": ROOT_ID, "actor": "BTN", "kind": "F", "amount": 0.0, "label": "F"},
-        {"node_id": "F", "actor": "SB", "kind": "C", "amount": 1.0, "label": "C"},
+        {
+            "node_id": ROOT_ID,
+            "actor": "BTN",
+            "kind": "F",
+            "amount": 0.0,
+            "label": "F",
+            "text": "Fold",
+        },
+        {
+            "node_id": "F",
+            "actor": "SB",
+            "kind": "C",
+            "amount": 1.0,
+            "label": "C",
+            "text": "Limp",
+        },
     ]
 
 
@@ -226,3 +240,31 @@ def test_openapi_schema_describes_the_routes(client: TestClient) -> None:
     )
     models = schema["components"]["schemas"]
     assert {"SolutionOut", "DecisionNodeOut", "TerminalNodeOut", "HandOut"} <= models.keys()
+
+
+# --- Readable action labels (issue #90, D-025) ----------------------------------------------
+
+
+def test_actions_carry_a_readable_text_next_to_their_token(
+    client: TestClient, fp: dict[str, str]
+) -> None:
+    """The token and the child id stay the identifiers; ``text`` is for display."""
+    body = client.get(f"/solutions/{fp['15']}/nodes/{ROOT_ID}").json()
+    assert [a["label"] for a in body["actions"]] == ["F", "C", "R2.0", "A"]
+    assert [a["child_id"] for a in body["actions"]] == ["F", "C", "R2.0", "A"]
+    assert [a["text"] for a in body["actions"]] == ["Fold", "Limp", "Raise 2 bb", "All-in 15 bb"]
+
+
+def test_texts_depend_on_the_raise_level(client: TestClient, fp: dict[str, str]) -> None:
+    """A call is a limp while nobody has raised; the unraised big blind checks."""
+    facing_open = client.get(f"/solutions/{fp['15']}/nodes/R2.0").json()
+    assert [a["text"] for a in facing_open["actions"]][:2] == ["Fold", "Call"]
+    unraised_bb = client.get(f"/solutions/{fp['15']}/nodes/C-F").json()
+    assert unraised_bb["actions"][0]["text"] == "Check"
+
+
+def test_history_steps_carry_their_text(client: TestClient, fp: dict[str, str]) -> None:
+    body = client.get(f"/solutions/{fp['15']}/nodes/F-C").json()
+    assert [(s["label"], s["text"]) for s in body["history"]] == [("F", "Fold"), ("C", "Limp")]
+    terminal = client.get(f"/solutions/{fp['15']}/nodes/R2.0-C-F").json()
+    assert [s["text"] for s in terminal["history"]] == ["Raise 2 bb", "Call", "Fold"]

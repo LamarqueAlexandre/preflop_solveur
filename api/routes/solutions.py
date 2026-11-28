@@ -7,10 +7,10 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from numpy.typing import NDArray
 
+from api.actions import actions_out, path_out
 from api.dependencies import get_store
 from api.schemas import (
     FINGERPRINT_PATTERN,
-    ActionOut,
     DecisionNodeOut,
     ErrorOut,
     HandOut,
@@ -59,16 +59,7 @@ def _floats(values: NDArray[np.float64]) -> list[float | None]:
 
 
 def _history(solution: Solution, node_id: str) -> list[PathStepOut]:
-    return [
-        PathStepOut(
-            node_id=step.node_id,
-            actor=cast(PositionName, step.actor.name),
-            kind=step.action.kind.value,
-            amount=step.action.amount,
-            label=step.action.token,
-        )
-        for step in solution.tree.path(node_id)
-    ]
+    return path_out(solution.tree, node_id)
 
 
 def load_publishable(store: SolutionStore, fingerprint: str) -> Solution:
@@ -150,15 +141,7 @@ def read_node(
         actor=cast(PositionName, node.actor.name),
         history=_history(solution, node_id),
         folded=solution.tree.node(node_id).folded,
-        actions=[
-            ActionOut(
-                kind=a.kind.value,
-                amount=a.amount,
-                label=a.token,
-                child_id=child,
-            )
-            for a, child in zip(node.actions, solution.tree.node(node_id).children, strict=True)
-        ],
+        actions=actions_out(solution.tree, node_id),
         summary=NodeSummaryOut(
             reached=summary.reached,
             frequencies=list(summary.frequencies) if summary.frequencies is not None else None,

@@ -16,7 +16,7 @@ from api.jobs import INTERRUPTED, JobStatus, SqliteJobStore
 from api.worker import ArrayEquity, DirectoryEquity, EquitySource, _tables, warm_up
 from engine.best_response import LIMITATIONS, exploit_solution
 from engine.cards import format_class
-from engine.game import ROOT_ID, GameConfig, build_tree
+from engine.game import ROOT_ID, GameConfig, action_text, build_tree
 from engine.game.tree import ActionKind, Position
 from engine.library import FileSolutionStore, Solution, SolveParams, solve
 from engine.realization import default_profile
@@ -352,3 +352,23 @@ def test_jobs_fail_cleanly_when_the_tables_are_missing(
             job = wait_job(test_client, start(test_client, fp["15"], "SB", locks).json()["id"])
             assert job["status"] == "failed"
             assert "worker failure" not in job["error"]
+
+
+def test_best_response_nodes_carry_their_action_path(
+    client: TestClient, library: tuple[Path, dict[str, str]], fp: dict[str, str]
+) -> None:
+    """Hero and locked nodes come with their path and readable texts (issue #90)."""
+    solution = FileSolutionStore(library[0]).load(fp["15"])
+    locks = {ROOT_ID: root_lock(solution, ActionKind.ALL_IN)}
+    result = wait_job(client, start(client, fp["15"], "SB", locks).json()["id"])["result"]
+
+    assert result["locked"] == [{"node_id": ROOT_ID, "actor": "BTN", "history": []}]
+    for node in result["nodes"]:
+        path = solution.tree.path(node["node_id"])
+        assert [s["node_id"] for s in node["history"]] == [s.node_id for s in path]
+        assert all(s["text"] for s in node["history"])
+        tree_node = solution.tree.node(node["node_id"])
+        assert [a["label"] for a in node["actions"]] == [a.token for a in tree_node.actions]
+        assert [a["text"] for a in node["actions"]] == [
+            action_text(a, tree_node.raise_level) for a in tree_node.actions
+        ]
