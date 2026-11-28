@@ -1,5 +1,6 @@
 """Tests of the on-demand jobs (issue #31): job store, best-response job, restart."""
 
+import logging
 import time
 from collections.abc import Iterator
 from dataclasses import replace
@@ -12,10 +13,10 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from api.jobs import INTERRUPTED, JobStatus, SqliteJobStore
-from api.worker import ArrayEquity
+from api.worker import ArrayEquity, DirectoryEquity, EquitySource, _tables, warm_up
 from engine.best_response import LIMITATIONS, exploit_solution
 from engine.cards import format_class
-from engine.game import ROOT_ID, GameConfig, build_tree
+from engine.game import ROOT_ID, GameConfig, action_text, build_tree
 from engine.game.tree import ActionKind, Position
 from engine.library import FileSolutionStore, Solution, SolveParams, solve
 from engine.realization import default_profile
@@ -307,3 +308,67 @@ def test_openapi_schema_describes_the_job_routes(client: TestClient) -> None:
     schema = client.get("/openapi.json").json()
     assert {"/best-response", "/jobs/{job_id}"} <= schema["paths"].keys()
     assert {"BestResponseIn", "BestResponseOut", "JobOut"} <= schema["components"]["schemas"].keys()
+
+
+# --- Worker warm-up (SC-005) ----------------------------------------------------------------
+
+LOADS: list[int] = []
+
+
+class CountingEquity(EquitySource):
+    """Small tables that count their loads (hashable by identity, like ``ArrayEquity``)."""
+
+    def load(self) -> EquityTables:
+        LOADS.append(1)
+        return TABLES
+
+
+def test_warm_up_loads_the_tables_before_the_first_job() -> None:
+    _tables.cache_clear()
+    LOADS.clear()
+    source = CountingEquity()
+    warm_up(source)
+    assert LOADS == [1]
+    assert _tables(source) is TABLES
+    assert LOADS == [1]  # the job reuses the preloaded tables
+
+
+def test_warm_up_only_logs_missing_tables(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.WARNING, logger="api.worker"):
+        warm_up(DirectoryEquity(tmp_path / "missing"))
+    assert "equity tables not preloaded" in caplog.text
+
+
+def test_jobs_fail_cleanly_when_the_tables_are_missing(
+    library: tuple[Path, dict[str, str]], fp: dict[str, str], tmp_path: Path
+) -> None:
+    """A failed warm-up must not break the pool: each job reports the missing tables."""
+    jobs = SqliteJobStore(tmp_path / "jobs.sqlite3")
+    app = create_app(FileSolutionStore(library[0]), jobs, DirectoryEquity(tmp_path / "missing"))
+    solution = FileSolutionStore(library[0]).load(fp["15"])
+    locks = {ROOT_ID: root_lock(solution, ActionKind.ALL_IN)}
+    with TestClient(app) as test_client:
+        for _ in range(2):
+            job = wait_job(test_client, start(test_client, fp["15"], "SB", locks).json()["id"])
+            assert job["status"] == "failed"
+            assert "worker failure" not in job["error"]
+
+
+def test_best_response_nodes_carry_their_action_path(
+    client: TestClient, library: tuple[Path, dict[str, str]], fp: dict[str, str]
+) -> None:
+    """Hero and locked nodes come with their path and readable texts (issue #90)."""
+    solution = FileSolutionStore(library[0]).load(fp["15"])
+    locks = {ROOT_ID: root_lock(solution, ActionKind.ALL_IN)}
+    result = wait_job(client, start(client, fp["15"], "SB", locks).json()["id"])["result"]
+
+    assert result["locked"] == [{"node_id": ROOT_ID, "actor": "BTN", "history": []}]
+    for node in result["nodes"]:
+        path = solution.tree.path(node["node_id"])
+        assert [s["node_id"] for s in node["history"]] == [s.node_id for s in path]
+        assert all(s["text"] for s in node["history"])
+        tree_node = solution.tree.node(node["node_id"])
+        assert [a["label"] for a in node["actions"]] == [a.token for a in tree_node.actions]
+        assert [a["text"] for a in node["actions"]] == [
+            action_text(a, tree_node.raise_level) for a in tree_node.actions
+        ]

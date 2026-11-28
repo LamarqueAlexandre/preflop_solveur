@@ -7,8 +7,11 @@ Process-local cache: the tensors (~1 s to load) and the ``TerminalValues`` of
 the last solutions (their flop-share cache makes the first best response
 ~2.5 s, the next ones ~0.2 s at 25bb) are kept for the life of the worker
 process. This is a computation cache, not API state: losing it costs time only.
+The app preloads the tensors when it starts each worker (``warm_up``), so that
+the first job does not pay for them (SC-005).
 """
 
+import logging
 import math
 from abc import ABC, abstractmethod
 from collections import OrderedDict
@@ -20,13 +23,14 @@ from typing import Any, Final, cast
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from api.actions import actions_out, path_out
 from api.jobs import JobStore
 from api.schemas import (
-    ActionOut,
     BestResponseOut,
     HandGainOut,
     HeroHandOut,
     HeroNodeOut,
+    LockedNodeOut,
     PositionName,
 )
 from engine.best_response import ExploitResult, exploit_solution
@@ -38,6 +42,7 @@ from engine.solver import EquityTables, TerminalValues
 
 BEST_RESPONSE: Final = "best_response"
 _TERMINAL_CACHE_SIZE: Final = 4
+_log = logging.getLogger(__name__)
 
 
 class EquitySource(ABC):
@@ -72,6 +77,22 @@ class ArrayEquity(EquitySource):
 @lru_cache(maxsize=1)
 def _tables(source: EquitySource) -> EquityTables:
     return source.load()
+
+
+def warm_up(source: EquitySource) -> None:
+    """Load the equity tables in this worker process before its first job (SC-005).
+
+    Pool initializer: a failure is only logged, since raising would break the
+    pool; the first job needing the tables reports the error itself.
+    """
+    try:
+        _tables(source)
+    except Exception as error:
+        _log.warning("equity tables not preloaded: %s: %s", type(error).__name__, error)
+
+
+def start_worker() -> None:
+    """No-op task: submitting it makes the pool start a worker, hence ``warm_up``."""
 
 
 _terminal_cache: OrderedDict[tuple[EquitySource, str], TerminalValues] = OrderedDict()
@@ -123,10 +144,8 @@ def best_response_out(
     nodes = [
         HeroNodeOut(
             node_id=node_id,
-            actions=[
-                ActionOut(kind=a.kind.value, amount=a.amount, label=a.token, child_id=child)
-                for a, child in zip(node.actions, solution.tree.node(node_id).children, strict=True)
-            ],
+            history=path_out(solution.tree, node_id),
+            actions=actions_out(solution.tree, node_id),
             hands=[
                 HeroHandOut(
                     hand=format_class(h),
@@ -144,6 +163,15 @@ def best_response_out(
         fingerprint=fingerprint,
         hero=cast(PositionName, result.hero.name),
         locked_nodes=list(result.locked_nodes),
+        locked=[
+            LockedNodeOut(
+                node_id=node_id,
+                actor=cast(PositionName, actor.name),
+                history=path_out(solution.tree, node_id),
+            )
+            for node_id in result.locked_nodes
+            if (actor := solution.tree.node(node_id).actor) is not None
+        ],
         value=result.value,
         equilibrium_ev=result.equilibrium_ev,
         gain=result.gain,

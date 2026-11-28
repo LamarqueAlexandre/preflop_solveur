@@ -370,6 +370,7 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 4. **Résultat complet dans le job** : totaux, gain par main, et pour chaque nœud du héros, l'équilibre, la meilleure réponse, l'écart de fréquence et l'EV gagnée pour chaque main, plus les limites du calcul (FR-018). Environ 0,5 Mo à 15bb.
 5. **Cache local au worker** : chaque process de calcul garde les tenseurs, ainsi que les `TerminalValues` des 4 dernières solutions. C'est un cache de calcul, pas un état de l'API : le perdre ne coûte que du temps.
 6. **Tenseurs incohérents** : si l'empreinte des tenseurs de l'API diffère de celle de la solution, le job échoue avec un message explicite (D-016).
+7. **Préchauffage** (ajout de l'issue #40, pour SC-005) : au démarrage, l'API lance ses process de calcul, et chacun charge les tenseurs avant son premier job. Si ce chargement échoue, l'erreur est seulement journalisée, pour ne pas casser le pool, et chaque job signale lui-même les tenseurs manquants. Mesure à 25bb, premier calcul après un démarrage : 4,96 s sans préchauffage, 2,86 s avec (calcul lancé 10 s après le démarrage), 4,4 s si on le lance pendant le préchauffage. Il reste à payer, une fois par solution, la construction des valeurs terminales (environ 2,5 s).
 
 **Alternatives écartées.**
 - *Verrous indexés par notation de main (`{"AKs": [...]}`)* : plus lisibles, mais il faut une règle pour les mains absentes. Le front fait la conversion.
@@ -420,3 +421,93 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 - *Seuils paramétrables par session* : sans usage tant que le front ne les propose pas ; facile à ajouter plus tard.
 
 **Conséquences.** Code : `api/training.py`, `api/routes/training.py`. Configuration : `PREFLOP_TRAINING` (défaut `data/training.sqlite3`). Mesure sur la vraie bibliothèque : création en 0,14 s pour 20 spots de la SB entre 10 et 15bb, puis 22 ms au pire pour un aller-retour « spot + réponse ».
+
+## D-022 — Outillage du front
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : plan § 5 et § 8, issue #35
+
+**Contexte.** Le plan fixe la pile du front (React, TypeScript, Vite, Tailwind, React Router, TanStack Query, Vitest, `openapi-typescript`) mais pas le lint, le gestionnaire de paquets, ni la façon de fournir le schéma OpenAPI au générateur de types.
+
+**Décision.**
+1. **npm**, fourni avec Node : `package-lock.json` commité, `npm ci` en CI. Node 26 ou plus.
+2. **Biome** pour le lint et le format (préréglage `recommended` et domaine React, donc les règles des hooks). C'est l'équivalent de ruff côté front : un seul paquet, une seule configuration.
+3. **Schéma OpenAPI commité** : `uv run python -m api.openapi` écrit `web/openapi.json` sans lancer de serveur, et `npm run gen:api` en tire `web/src/api/schema.d.ts`. Un test pytest vérifie que `openapi.json` est à jour, et la CI du front vérifie `schema.d.ts`. Un changement d'API non répercuté au front casse donc la CI.
+4. **Proxy de développement** : Vite relaie `/api` vers l'API (`127.0.0.1:8000`). Le navigateur ne voit qu'une origine, donc l'API n'a pas besoin de CORS.
+5. **TypeScript 5.9**, pas 7 : `openapi-typescript` 7 utilise l'API JavaScript du compilateur, absente de TypeScript 7 (réécrit en Go).
+6. **Lanceur de Vitest** (`web/scripts/vitest.mjs`) : sous Windows, un dossier courant en `c:\…` (minuscule, comme les terminaux de VS Code) fait charger Vitest deux fois, et tous les tests échouent avec « failed to find the current suite ». Le lanceur passe la lettre de lecteur en majuscule.
+
+**Alternatives écartées.**
+- *ESLint + Prettier* : le standard, mais cinq ou six paquets et deux configurations.
+- *`tsc` seul comme lint* : ne couvre pas les règles des hooks React.
+- *pnpm* : un outil de plus à installer sur chaque poste, sans gain notable pour un seul paquet.
+- *Générer les types depuis l'API lancée* (`/openapi.json`) : il faut un serveur en CI, et le résultat dépend de l'état local.
+- *CORS dans l'API* : inutile tant que le front passe par le proxy en développement et sera servi sur la même origine en production.
+
+**Conséquences.** Code : `web/`, `api/openapi.py`, job `web` de la CI. Les commandes sont dans `CLAUDE.md`. Smart App Control (Windows 11) bloque Biome et rolldown (le moteur de Vite 8) : la procédure d'installation du poste l'indique.
+
+## D-023 — Classement des mains pour « top X % » dans l'éditeur de range
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : US3 (scénario 1), FR-023, issue #39
+
+**Contexte.** L'éditeur de range propose des raccourcis « top X % ». Il faut donc ordonner les 169 classes de la meilleure à la moins bonne, et décider comment couper quand X % des combos tombe au milieu d'une classe. La spec ne fixe ni l'un ni l'autre, et le moteur n'avait aucun classement.
+
+**Décision.**
+1. **Critère : équité tout-à-tapis contre une main aléatoire**, calculée depuis les tenseurs d'équité du moteur : `Σ_{b,c} W·E2[a,b,c] / Σ_{b,c} W[a,b,c]`. La troisième main, morte, est aléatoire elle aussi, donc elle ne change pas l'espérance. À égalité, l'ordre du moteur départage. C'est le classement de PokerStove et d'Equilab : un « top 20 % » donne la range attendue par un joueur.
+2. **Coupe exacte** : les classes sont prises entières dans l'ordre du classement, et la dernière est prise en partie pour que la range compte exactement X % des 1326 combos. Exemple : à 10 %, A8s est prise à 65 %.
+3. **Pourcentage de toutes les mains distribuées** (1326 combos), pas de la range du vilain au nœud. Au premier passage de parole, c'est la même chose.
+
+**Alternatives écartées.**
+- *Équité contre deux mains aléatoires* : plus proche du 3-max, mais ne correspond à aucun outil connu, donc moins prévisible.
+- *Classement tiré de l'équilibre* (fréquence d'ouverture ou de push) : il dépend de la profondeur et du profil de réalisation, et un raccourci de saisie doit être stable.
+- *Classes entières seulement* : un « top 10 % » qui en contient 9,6 ou 10,5 surprend.
+
+**Conséquences.** Code : `engine/ranges/ranking.py`, route `GET /ranges/top`. Explications : `docs/notes/classement-mains.md`. Validation : sur les vrais tenseurs, AA 85,2 %, KK 82,4 %, 72o 34,6 % et 32o 32,3 % contre une main aléatoire, comme les valeurs publiées.
+
+## D-024 — Verrous en attente d'une meilleure réponse : gardés par le front
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : US3 (scénarios 1 à 3), FR-014, FR-024, D-019, plan § 5, issue #40
+
+**Contexte.** US3 demande de fixer la stratégie d'un vilain « à un ou plusieurs nœuds », et `POST /best-response` accepte plusieurs verrous (D-019). Mais l'éditeur de range (#39) travaille sur un seul nœud, et son état disparaît quand on change de page. Il faut donc garder quelque part les verrous déjà posés en attendant le calcul. Le plan (§ 5) veut que le front n'ait pas d'état caché : le nœud courant est dans l'URL.
+
+**Décision.**
+1. **Une liste de verrous par solution, dans le `sessionStorage` du navigateur** (clé `preflop.locks.<empreinte>`). Chaque verrou garde le nœud, le joueur, le fil d'actions, les libellés des actions et la matrice actions × classes, dans l'ordre du nœud. Verrouiller un nœud déjà verrouillé remplace son verrou.
+2. **C'est un état de saisie**, comme un formulaire, pas un résultat : le job, lui, est dans l'URL (`/best-response/<job>`) et dans SQLite. Une meilleure réponse se recharge et se partage donc sans dépendre de ce stockage.
+3. **Le héros** est choisi parmi les joueurs qui ne sont verrouillés nulle part, puisque le moteur refuse de verrouiller le héros.
+4. **L'éditeur rouvre un nœud verrouillé avec sa stratégie verrouillée**, ce qui permet de l'ajuster.
+
+**Alternatives écartées.**
+- *Verrous dans l'URL, sous forme de références à des stratégies enregistrées* : aucun état caché, mais il faut enregistrer chaque stratégie avant de pouvoir la verrouiller, même pour un essai.
+- *Un seul verrou, lancé depuis l'éditeur* : plus simple, mais on ne couvre pas « plusieurs nœuds ».
+- *Verrous en mémoire seulement (contexte React)* : perdus au rechargement de la page.
+
+**Conséquences.** Code : `web/src/bestResponse/locks.ts` et les pages `BestResponsePage`, `BestResponseResultPage`. Les verrous disparaissent quand on ferme l'onglet, et ils ne se partagent pas d'un onglet à l'autre.
+
+## D-025 — Libellés lisibles des actions
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : FR-021, FR-022, FR-023, FR-025, principe IV, D-020, D-021, D-024, issue #90
+
+**Contexte.** L'API envoyait comme libellé d'une action son jeton dans le moteur (`F`, `C`, `X`, `R2.0`, `A`), et l'interface l'affichait tel quel. Ce jeton sert aussi d'identifiant : dans les `node_id` (`R2.0-F-C`), dans les stratégies enregistrées (D-020), dans les réponses d'entraînement (D-021) et dans les verrous (D-024). Il doit donc rester stable. Le bon nom dépend du contexte (un call sans relance est un limp) : c'est une règle de poker, qui relève du moteur (principe IV).
+
+**Décision.**
+1. **Un champ `text` à côté de `label`**, calculé par le moteur (`engine.game.labels`). `label`, `child_id` et `node_id` ne changent pas. `text` est présent sur les actions d'un nœud, le fil d'actions, les nœuds du héros et les nœuds verrouillés d'une meilleure réponse, et sur les actions et l'historique d'un spot d'entraînement.
+2. **Format** :
+
+   | Jeton | Contexte | Texte |
+   |---|---|---|
+   | `F` | — | Fold |
+   | `X` | BB, aucune relance | Check |
+   | `C` | niveau 0 (personne n'a relancé) | Limp, pour le BTN comme pour la SB |
+   | `C` | niveau 1 ou plus | Call |
+   | `R<x>` | — | Raise x bb |
+   | `A` | — | All-in x bb |
+
+   Les montants sont la mise totale du joueur après l'action, avec au plus deux décimales et une virgule française (« Raise 2,5 bb »).
+3. **Seul contexte nécessaire : le niveau de relance du nœud.** On peut le recompter le long d'un chemin (`path_texts`), puisque dans l'arbre un all-in est toujours une relance. L'entraînement nomme ainsi ses spots sans recharger la solution (SC-008).
+
+**Alternatives écartées.**
+- *« Complete » pour le limp de la SB* : c'est l'usage de certains joueurs, mais il faut une règle de plus pour un gain faible. « Limp » est aussi le vocabulaire de GTO Wizard.
+- *Un nom par niveau (« Open », « Iso », « 3-bet », « 4-bet »)* : plus parlant, mais certains cas limites sont discutables, comme l'isolation après un limp. On pourra l'ajouter plus tard.
+- *Nommer les actions dans le front* : contraire au principe IV, puisque le nom dépend des règles du jeu.
+- *Remplacer `label` par le texte lisible* : casserait les identifiants, les URL et les stratégies enregistrées.
+
+**Conséquences.** Code : `engine/game/labels.py`, `api/actions.py`. Le front affiche `text` et garde `label` pour sa logique (verrous, stratégies enregistrées, réponses d'entraînement).

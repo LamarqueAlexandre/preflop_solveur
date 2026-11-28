@@ -7,15 +7,16 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from numpy.typing import NDArray
 
+from api.actions import actions_out, path_out
 from api.dependencies import get_store
 from api.schemas import (
     FINGERPRINT_PATTERN,
-    ActionOut,
     DecisionNodeOut,
     ErrorOut,
     HandOut,
     NearestSolutionOut,
     NodeSummaryOut,
+    PathStepOut,
     PositionName,
     SolutionOut,
     TerminalNodeOut,
@@ -55,6 +56,10 @@ def _solution_out(summary: SolutionSummary) -> SolutionOut:
 def _floats(values: NDArray[np.float64]) -> list[float | None]:
     """JSON-safe list: NaN (undefined EV) becomes null."""
     return [float(v) if math.isfinite(v) else None for v in values.tolist()]
+
+
+def _history(solution: Solution, node_id: str) -> list[PathStepOut]:
+    return path_out(solution.tree, node_id)
 
 
 def load_publishable(store: SolutionStore, fingerprint: str) -> Solution:
@@ -108,6 +113,7 @@ def read_node(
             fingerprint=fingerprint,
             node_id=node_id,
             kind=view.kind.value,
+            history=_history(solution, node_id),
             reached=view.reached,
             pot=view.pot,
             contributions=view.contributions,
@@ -133,15 +139,9 @@ def read_node(
         fingerprint=fingerprint,
         node_id=node_id,
         actor=cast(PositionName, node.actor.name),
-        actions=[
-            ActionOut(
-                kind=a.kind.value,
-                amount=a.amount,
-                label=a.token,
-                child_id=child,
-            )
-            for a, child in zip(node.actions, solution.tree.node(node_id).children, strict=True)
-        ],
+        history=_history(solution, node_id),
+        folded=solution.tree.node(node_id).folded,
+        actions=actions_out(solution.tree, node_id),
         summary=NodeSummaryOut(
             reached=summary.reached,
             frequencies=list(summary.frequencies) if summary.frequencies is not None else None,

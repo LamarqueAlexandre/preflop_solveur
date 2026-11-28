@@ -19,6 +19,7 @@ Node identifiers are the action path, e.g. ``R2.0-F-C``; the root is ``root``.
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
+from functools import cached_property
 from types import MappingProxyType
 from typing import Final
 
@@ -95,6 +96,15 @@ class Node:
 
 
 @dataclass(frozen=True)
+class PathStep:
+    """One action on the way to a node: ``actor`` played ``action`` at ``node_id``."""
+
+    node_id: str
+    actor: Position
+    action: Action
+
+
+@dataclass(frozen=True)
 class GameTree:
     """All nodes of a configuration, by identifier, in depth-first order."""
 
@@ -113,6 +123,28 @@ class GameTree:
 
     def __len__(self) -> int:
         return len(self.nodes)
+
+    @cached_property
+    def _parents(self) -> Mapping[str, tuple[str, int]]:
+        """Parent identifier and action index of every node but the root."""
+        parents: dict[str, tuple[str, int]] = {}
+        for node in self.nodes.values():
+            for index, child in enumerate(node.children):
+                parents[child] = (node.id, index)
+        return parents
+
+    def path(self, node_id: str) -> tuple[PathStep, ...]:
+        """Actions from the root to ``node_id``, in order; ``KeyError`` if unknown (FR-022)."""
+        self.node(node_id)
+        steps: list[PathStep] = []
+        current = node_id
+        while current != ROOT_ID:
+            parent_id, index = self._parents[current]
+            parent = self.nodes[parent_id]
+            assert parent.actor is not None
+            steps.append(PathStep(parent_id, parent.actor, parent.actions[index]))
+            current = parent_id
+        return tuple(reversed(steps))
 
 
 @dataclass

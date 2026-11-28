@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from api.training import AnswerConflictError, SqliteTrainingSessionStore
-from engine.game import GameConfig, Position, build_tree
+from engine.game import GameConfig, Position, action_text, build_tree
 from engine.library import FileSolutionStore, Solution, SolveParams, solve
 from engine.realization import default_profile
 from engine.solver import EquityTables, Exploitability
@@ -335,3 +335,26 @@ def test_the_store_records_answers_in_order(library: Path, tmp_path: Path) -> No
     assert reread.spots[0].actions == spots[0].actions
     np.testing.assert_array_equal(reread.spots[0].action_ev, spots[0].action_ev)
     assert reread.filters == filters
+
+
+def test_spot_actions_carry_the_texts_of_the_tree(client: TestClient) -> None:
+    """Texts are recounted from the stored history (issue #90): same as in the tree."""
+    for seed in range(5):
+        sid = create(client, seed=seed, count=20)["id"]
+        for _ in range(20):
+            spot = client.get(f"/training/sessions/{sid}/spot").json()
+            tree = build_tree(GameConfig.equal_stacks(spot["stack"]))
+            node = tree.node(spot["node_id"])
+            assert [a["label"] for a in spot["actions"]] == [a.token for a in node.actions]
+            assert [a["text"] for a in spot["actions"]] == [
+                action_text(a, node.raise_level) for a in node.actions
+            ]
+            assert [s["text"] for s in spot["history"]] == [
+                action_text(s.action, tree.node(s.node_id).raise_level)
+                for s in tree.path(spot["node_id"])
+            ]
+            answer = client.post(
+                f"/training/sessions/{sid}/answers", json={"action": spot["actions"][0]["label"]}
+            ).json()
+            if answer["finished"]:
+                break

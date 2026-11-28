@@ -69,7 +69,19 @@ uv run mypy engine/          # typage du moteur
 uv run python -m api         # lancer l'API (variables : $PREFLOP_STORE, $PREFLOP_JOBS, $PREFLOP_EQUITY, $PREFLOP_JOB_WORKERS, $PREFLOP_VILLAINS, $PREFLOP_TRAINING ; défauts sous data/, voir D-019 à D-021)
 ```
 
-(Commandes du front à ajouter une fois le framework choisi.)
+Front (dans `web/`, Node 26+, npm) :
+
+```bash
+npm ci                       # installer les dépendances (package-lock.json)
+npm run dev                  # serveur de dev sur http://localhost:5173 ; /api est relayé vers l'API (port 8000)
+npm run lint                 # lint et format (Biome) ; npm run format pour corriger
+npm run typecheck            # typage (tsc)
+npm test                     # tests (Vitest + Testing Library)
+npm run build                # build de production dans web/dist
+npm run gen:api              # types TypeScript depuis web/openapi.json
+```
+
+Après tout changement de l'API : `uv run python -m api.openapi` (régénère `web/openapi.json`), puis `npm run gen:api`. Les deux fichiers sont commités ; la CI échoue s'ils sont périmés (D-022).
 
 ### Poste de travail
 

@@ -35,7 +35,8 @@ class NearestSolutionOut(BaseModel):
 class ActionOut(BaseModel):
     kind: ActionKindName
     amount: float = Field(description="Actor's total contribution after the action, in bb")
-    label: str
+    label: str = Field(description='Engine token, stable identifier, e.g. "R2.0"')
+    text: str = Field(description='Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)')
     child_id: str
 
 
@@ -52,6 +53,17 @@ class HandOut(BaseModel):
     reach: list[float] = Field(description="Reach of BTN, SB, BB holding this hand")
 
 
+class PathStepOut(BaseModel):
+    """One action on the way to a node: ``actor`` played it at ``node_id`` (FR-022)."""
+
+    node_id: str
+    actor: PositionName
+    kind: ActionKindName
+    amount: float = Field(description="Actor's total contribution after the action, in bb")
+    label: str = Field(description='Engine token, stable identifier, e.g. "R2.0"')
+    text: str = Field(description='Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)')
+
+
 class NodeSummaryOut(BaseModel):
     reached: bool
     frequencies: list[float] | None = Field(description="Range-wide frequency of each action")
@@ -65,6 +77,8 @@ class DecisionNodeOut(BaseModel):
     fingerprint: str
     node_id: str
     actor: PositionName
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
+    folded: tuple[bool, bool, bool] = Field(description="Whether BTN, SB, BB have folded")
     actions: list[ActionOut]
     summary: NodeSummaryOut
     nash_conv_percent: float
@@ -78,6 +92,7 @@ class TerminalNodeOut(BaseModel):
     fingerprint: str
     node_id: str
     kind: TerminalKindName
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
     reached: bool
     pot: float
     contributions: tuple[float, float, float]
@@ -130,8 +145,17 @@ class HeroNodeOut(BaseModel):
     """Comparison with equilibrium at one decision node of the hero (FR-016)."""
 
     node_id: str
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
     actions: list[ActionOut]
     hands: list[HeroHandOut]
+
+
+class LockedNodeOut(BaseModel):
+    """A node where a villain's strategy was locked."""
+
+    node_id: str
+    actor: PositionName
+    history: list[PathStepOut] = Field(description="Actions from the root to this node")
 
 
 class BestResponseOut(BaseModel):
@@ -140,6 +164,7 @@ class BestResponseOut(BaseModel):
     fingerprint: str
     hero: PositionName
     locked_nodes: list[str]
+    locked: list[LockedNodeOut] = Field(description="Locked nodes, with their action path")
     value: float = Field(description="Hero EV with the best response")
     equilibrium_ev: float = Field(description="Hero EV with equilibrium, same villains")
     gain: float = Field(description="value - equilibrium_ev")
@@ -238,7 +263,8 @@ class TrainingSessionOut(BaseModel):
 class SpotActionOut(BaseModel):
     kind: ActionKindName
     amount: float = Field(description="Actor's total contribution after the action, in bb")
-    label: str
+    label: str = Field(description='Engine token, stable identifier, e.g. "R2.0"')
+    text: str = Field(description='Readable label, e.g. "Limp", "Raise 2,5 bb" (D-025)')
 
 
 class HistoryActionOut(SpotActionOut):
@@ -294,3 +320,15 @@ class TrainingSummaryOut(BaseModel):
     total_loss: float = Field(description="Total EV loss, in bb")
     mean_loss: float = Field(description="Mean EV loss per answer, in bb")
     errors: list[AnswerOut] = Field(description="Answers not graded best, in session order")
+
+
+class TopHandOut(BaseModel):
+    hand: str = Field(description='Class notation, e.g. "AKs"')
+    frequency: float = Field(description="Share of the class in the range, 0 to 1")
+
+
+class TopRangeOut(BaseModel):
+    """Top X % range (D-023): the 169 classes in engine order."""
+
+    percent: float
+    hands: list[TopHandOut]
