@@ -343,11 +343,37 @@
             "title": "Fingerprint",
             "type": "string"
           },
+          "folded": {
+            "description": "Whether BTN, SB, BB have folded",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Folded",
+            "type": "array"
+          },
           "hands": {
             "items": {
               "$ref": "#/components/schemas/HandOut"
             },
             "title": "Hands",
+            "type": "array"
+          },
+          "history": {
+            "description": "Actions from the root to this node",
+            "items": {
+              "$ref": "#/components/schemas/PathStepOut"
+            },
+            "title": "History",
             "type": "array"
           },
           "nash_conv_percent": {
@@ -380,6 +406,8 @@
           "fingerprint",
           "node_id",
           "actor",
+          "history",
+          "folded",
           "actions",
           "summary",
           "nash_conv_percent",
@@ -852,6 +880,53 @@
         "title": "NodeSummaryOut",
         "type": "object"
       },
+      "PathStepOut": {
+        "description": "One action on the way to a node: ``actor`` played it at ``node_id`` (FR-022).",
+        "properties": {
+          "actor": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "amount": {
+            "description": "Actor's total contribution after the action, in bb",
+            "title": "Amount",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "F",
+              "C",
+              "X",
+              "R",
+              "A"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "actor",
+          "kind",
+          "amount",
+          "label"
+        ],
+        "title": "PathStepOut",
+        "type": "object"
+      },
       "SolutionOut": {
         "description": "One solution of the library.",
         "properties": {
@@ -1125,6 +1200,14 @@
             "title": "Folded",
             "type": "array"
           },
+          "history": {
+            "description": "Actions from the root to this node",
+            "items": {
+              "$ref": "#/components/schemas/PathStepOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "fold",
@@ -1157,6 +1240,7 @@
           "fingerprint",
           "node_id",
           "kind",
+          "history",
           "reached",
           "pot",
           "contributions",

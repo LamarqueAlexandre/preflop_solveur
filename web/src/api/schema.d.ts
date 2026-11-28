@@ -438,8 +438,22 @@ export interface components {
             actor: "BTN" | "SB" | "BB";
             /** Fingerprint */
             fingerprint: string;
+            /**
+             * Folded
+             * @description Whether BTN, SB, BB have folded
+             */
+            folded: [
+                boolean,
+                boolean,
+                boolean
+            ];
             /** Hands */
             hands: components["schemas"]["HandOut"][];
+            /**
+             * History
+             * @description Actions from the root to this node
+             */
+            history: components["schemas"]["PathStepOut"][];
             /** Nash Conv Percent */
             nash_conv_percent: number;
             /** Node Id */
@@ -651,6 +665,31 @@ export interface components {
             reached: boolean;
         };
         /**
+         * PathStepOut
+         * @description One action on the way to a node: ``actor`` played it at ``node_id`` (FR-022).
+         */
+        PathStepOut: {
+            /**
+             * Actor
+             * @enum {string}
+             */
+            actor: "BTN" | "SB" | "BB";
+            /**
+             * Amount
+             * @description Actor's total contribution after the action, in bb
+             */
+            amount: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "F" | "C" | "X" | "R" | "A";
+            /** Label */
+            label: string;
+            /** Node Id */
+            node_id: string;
+        };
+        /**
          * SolutionOut
          * @description One solution of the library.
          */
@@ -773,6 +812,11 @@ export interface components {
                 boolean,
                 boolean
             ];
+            /**
+             * History
+             * @description Actions from the root to this node
+             */
+            history: components["schemas"]["PathStepOut"][];
             /**
              * Kind
              * @enum {string}
