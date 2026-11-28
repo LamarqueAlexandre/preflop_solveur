@@ -6,10 +6,12 @@ from dataclasses import dataclass
 from fastapi import HTTPException, Request
 
 from api.jobs import JobStore
+from api.ranges import RankingSource
 from api.training import TrainingSessionStore
 from api.villain_strategies import VillainStrategyStore
 from api.worker import EquitySource
 from engine.library import SolutionStore
+from engine.ranges import HandRanking
 
 
 def get_store(request: Request) -> SolutionStore:
@@ -49,3 +51,14 @@ def get_training(request: Request) -> TrainingSessionStore:
     if training is None:
         raise HTTPException(503, "training sessions are not configured")
     return training
+
+
+def get_ranking(request: Request) -> HandRanking:
+    """Hand ranking of the application (computed on first use); 503 when unavailable."""
+    source: RankingSource | None = getattr(request.app.state, "ranking", None)
+    if source is None:
+        raise HTTPException(503, "hand ranking is not configured")
+    try:
+        return source.get()
+    except (OSError, ValueError) as error:
+        raise HTTPException(503, f"hand ranking unavailable: {error}") from None

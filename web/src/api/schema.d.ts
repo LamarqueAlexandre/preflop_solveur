@@ -46,6 +46,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ranges/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top
+         * @description Best ``percent`` % of the hands by equity against a random hand; the last class
+         *     taken may be partial so that the range holds exactly ``percent`` % of the combos.
+         */
+        get: operations["top_ranges_top_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/solutions": {
         parameters: {
             query?: never;
@@ -835,6 +856,29 @@ export interface components {
              */
             type: "terminal";
         };
+        /** TopHandOut */
+        TopHandOut: {
+            /**
+             * Frequency
+             * @description Share of the class in the range, 0 to 1
+             */
+            frequency: number;
+            /**
+             * Hand
+             * @description Class notation, e.g. "AKs"
+             */
+            hand: string;
+        };
+        /**
+         * TopRangeOut
+         * @description Top X % range (D-023): the 169 classes in engine order.
+         */
+        TopRangeOut: {
+            /** Hands */
+            hands: components["schemas"]["TopHandOut"][];
+            /** Percent */
+            percent: number;
+        };
         /**
          * TrainingSessionIn
          * @description Filters of a training session (US4 scenario 1); an empty list means all.
@@ -1129,6 +1173,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_ranges_top_get: {
+        parameters: {
+            query: {
+                /** @description Share of the 1326 combos */
+                percent: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopRangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
