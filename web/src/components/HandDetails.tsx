@@ -1,5 +1,6 @@
 import type { Hand, NodeAction, Position } from "../api/client";
 import { actionColors } from "./actionColors";
+import { EV_DISCLAIMER } from "./disclaimers";
 import { formatEv, formatFrequency } from "./format";
 import { actorReach } from "./HandGrid";
 
@@ -53,6 +54,7 @@ export function HandDetails({ actor, actions, hand }: HandDetailsProps) {
               ))}
             </tbody>
           </table>
+          <p className="text-xs text-slate-500">{EV_DISCLAIMER}</p>
         </>
       )}
     </div>
