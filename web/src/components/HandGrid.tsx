@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { Hand, NodeAction, Position } from "../api/client";
 import { POSITIONS } from "../api/client";
 import { actionColors } from "./actionColors";
@@ -13,6 +14,10 @@ export interface HandGridProps {
   onActiveHandChange?: (hand: Hand | null) => void;
   /** Show this player's range (US2-3) instead of the actor's strategy. */
   rangeOf?: Position | undefined;
+  /** Range editor: called for each hand clicked, dragged over or activated by keyboard. */
+  onPaint?: ((hand: Hand) => void) | undefined;
+  /** Hands to outline as invalid (range editor). */
+  flagged?: ReadonlySet<string> | undefined;
 }
 
 /** Colour of a range shown alone (no strategy). */
@@ -33,8 +38,24 @@ export function actorReach(hand: Hand, actor: Position): number {
  * the actor's reach of the hand (FR-019). With `rangeOf`, a single bar as high as that
  * player's reach (US2-3).
  */
-export function HandGrid({ actor, actions, hands, onActiveHandChange, rangeOf }: HandGridProps) {
+export function HandGrid({
+  actor,
+  actions,
+  hands,
+  onActiveHandChange,
+  rangeOf,
+  onPaint,
+  flagged,
+}: HandGridProps) {
   const colors = actionColors(actions);
+  const painting = useRef(false);
+  useEffect(() => {
+    const stop = () => {
+      painting.current = false;
+    };
+    window.addEventListener("mouseup", stop);
+    return () => window.removeEventListener("mouseup", stop);
+  }, []);
   const cells: (Hand | undefined)[][] = Array.from({ length: SIZE }, () =>
     Array<Hand | undefined>(SIZE).fill(undefined),
   );
@@ -64,8 +85,21 @@ export function HandGrid({ actor, actions, hands, onActiveHandChange, rangeOf }:
                     hand={hand}
                     segments={rangeOf ? RANGE_SEGMENT : strategySegments(hand, actions, colors)}
                     reach={playerReach(hand, rangeOf ?? actor)}
-                    onActivate={() => onActiveHandChange?.(hand)}
+                    onActivate={() => {
+                      onActiveHandChange?.(hand);
+                      if (painting.current) onPaint?.(hand);
+                    }}
                     onDeactivate={() => onActiveHandChange?.(null)}
+                    onPaintStart={
+                      onPaint
+                        ? () => {
+                            painting.current = true;
+                            onPaint(hand);
+                          }
+                        : undefined
+                    }
+                    onKeyboardPaint={onPaint ? () => onPaint(hand) : undefined}
+                    flagged={flagged?.has(hand.hand) ?? false}
                   />
                 )}
               </td>
@@ -115,18 +149,47 @@ interface HandCellProps {
   reach: number;
   onActivate: () => void;
   onDeactivate: () => void;
+  onPaintStart?: (() => void) | undefined;
+  onKeyboardPaint?: (() => void) | undefined;
+  flagged: boolean;
 }
 
-function HandCell({ hand, segments, reach, onActivate, onDeactivate }: HandCellProps) {
+function HandCell({
+  hand,
+  segments,
+  reach,
+  onActivate,
+  onDeactivate,
+  onPaintStart,
+  onKeyboardPaint,
+  flagged,
+}: HandCellProps) {
   const inRange = reach > 0;
   return (
     <button
       type="button"
       aria-label={hand.hand}
       data-out-of-range={inRange ? undefined : "true"}
+      data-invalid={flagged ? "true" : undefined}
       className={`relative block aspect-square w-full overflow-hidden text-left focus:outline-2 focus:outline-white ${
         inRange ? "bg-slate-700" : "bg-slate-800"
-      }`}
+      } ${flagged ? "ring-2 ring-red-500 ring-inset" : ""}`}
+      onMouseDown={
+        onPaintStart
+          ? (event) => {
+              event.preventDefault();
+              onPaintStart();
+            }
+          : undefined
+      }
+      onClick={
+        onKeyboardPaint
+          ? (event) => {
+              // A mouse click was already painted on mouse down; detail 0 means keyboard.
+              if (event.detail === 0) onKeyboardPaint();
+            }
+          : undefined
+      }
       onMouseEnter={onActivate}
       onMouseLeave={onDeactivate}
       onFocus={onActivate}

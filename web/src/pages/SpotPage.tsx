@@ -17,7 +17,7 @@ import { SpotPicker } from "../components/SpotPicker";
 import { StrategyGrid } from "../components/StrategyGrid";
 import { TerminalSummary } from "../components/TerminalSummary";
 import { ViewPicker } from "../components/ViewPicker";
-import { ROOT_NODE_ID, spotPath } from "../paths";
+import { editorPath, ROOT_NODE_ID, spotPath } from "../paths";
 import { useNodeTiming } from "../perf";
 
 /** Search parameter holding the player whose range the grid shows (US2-3). */
@@ -48,12 +48,20 @@ function NodeView({ node, solution, rangeOf, onRangeOfChange }: NodeViewProps) {
       />
       {node.summary.reached ? (
         <>
-          <ViewPicker
-            actor={node.actor}
-            folded={node.folded}
-            rangeOf={rangeOf}
-            onChange={onRangeOfChange}
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <ViewPicker
+              actor={node.actor}
+              folded={node.folded}
+              rangeOf={rangeOf}
+              onChange={onRangeOfChange}
+            />
+            <Link
+              to={editorPath(node.fingerprint, node.node_id)}
+              className="rounded bg-slate-800 px-3 py-1 text-sm hover:bg-slate-700"
+            >
+              Modifier la stratégie de {node.actor}
+            </Link>
+          </div>
           <StrategyGrid
             actor={node.actor}
             actions={node.actions}
