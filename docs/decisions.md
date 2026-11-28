@@ -420,3 +420,26 @@ Le budget accepté pour la construction du tenseur est **une nuit** (environ 8 h
 - *Seuils paramétrables par session* : sans usage tant que le front ne les propose pas ; facile à ajouter plus tard.
 
 **Conséquences.** Code : `api/training.py`, `api/routes/training.py`. Configuration : `PREFLOP_TRAINING` (défaut `data/training.sqlite3`). Mesure sur la vraie bibliothèque : création en 0,14 s pour 20 spots de la SB entre 10 et 15bb, puis 22 ms au pire pour un aller-retour « spot + réponse ».
+
+## D-022 — Outillage du front
+
+- **Date** : 2026-11-28 · **Statut** : Proposée · **Liens** : plan § 5 et § 8, issue #35
+
+**Contexte.** Le plan fixe la pile du front (React, TypeScript, Vite, Tailwind, React Router, TanStack Query, Vitest, `openapi-typescript`) mais pas le lint, le gestionnaire de paquets, ni la façon de fournir le schéma OpenAPI au générateur de types.
+
+**Décision.**
+1. **npm**, fourni avec Node : `package-lock.json` commité, `npm ci` en CI. Node 26 ou plus.
+2. **Biome** pour le lint et le format (préréglage `recommended` et domaine React, donc les règles des hooks). C'est l'équivalent de ruff côté front : un seul paquet, une seule configuration.
+3. **Schéma OpenAPI commité** : `uv run python -m api.openapi` écrit `web/openapi.json` sans lancer de serveur, et `npm run gen:api` en tire `web/src/api/schema.d.ts`. Un test pytest vérifie que `openapi.json` est à jour, et la CI du front vérifie `schema.d.ts`. Un changement d'API non répercuté au front casse donc la CI.
+4. **Proxy de développement** : Vite relaie `/api` vers l'API (`127.0.0.1:8000`). Le navigateur ne voit qu'une origine, donc l'API n'a pas besoin de CORS.
+5. **TypeScript 5.9**, pas 7 : `openapi-typescript` 7 utilise l'API JavaScript du compilateur, absente de TypeScript 7 (réécrit en Go).
+6. **Lanceur de Vitest** (`web/scripts/vitest.mjs`) : sous Windows, un dossier courant en `c:\…` (minuscule, comme les terminaux de VS Code) fait charger Vitest deux fois, et tous les tests échouent avec « failed to find the current suite ». Le lanceur passe la lettre de lecteur en majuscule.
+
+**Alternatives écartées.**
+- *ESLint + Prettier* : le standard, mais cinq ou six paquets et deux configurations.
+- *`tsc` seul comme lint* : ne couvre pas les règles des hooks React.
+- *pnpm* : un outil de plus à installer sur chaque poste, sans gain notable pour un seul paquet.
+- *Générer les types depuis l'API lancée* (`/openapi.json`) : il faut un serveur en CI, et le résultat dépend de l'état local.
+- *CORS dans l'API* : inutile tant que le front passe par le proxy en développement et sera servi sur la même origine en production.
+
+**Conséquences.** Code : `web/`, `api/openapi.py`, job `web` de la CI. Les commandes sont dans `CLAUDE.md`. Smart App Control (Windows 11) bloque Biome et rolldown (le moteur de Vite 8) : la procédure d'installation du poste l'indique.

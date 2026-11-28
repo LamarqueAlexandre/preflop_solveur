@@ -1,0 +1,2507 @@
+{
+  "components": {
+    "schemas": {
+      "ActionOut": {
+        "properties": {
+          "amount": {
+            "description": "Actor's total contribution after the action, in bb",
+            "title": "Amount",
+            "type": "number"
+          },
+          "child_id": {
+            "title": "Child Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "F",
+              "C",
+              "X",
+              "R",
+              "A"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "label",
+          "child_id"
+        ],
+        "title": "ActionOut",
+        "type": "object"
+      },
+      "AnswerIn": {
+        "properties": {
+          "action": {
+            "description": "Label of the chosen action, e.g. \"R2.0\"",
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "AnswerOut": {
+        "description": "Feedback on an answer (US4 scenarios 2 and 3).",
+        "properties": {
+          "action": {
+            "description": "Label of the chosen action",
+            "title": "Action",
+            "type": "string"
+          },
+          "action_ev": {
+            "description": "Hero's EV of each action, in bb",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Action Ev",
+            "type": "array"
+          },
+          "best_action": {
+            "description": "Label of the action with the highest EV",
+            "title": "Best Action",
+            "type": "string"
+          },
+          "ev_loss": {
+            "description": "EV of the best action minus EV of the choice, in bb",
+            "title": "Ev Loss",
+            "type": "number"
+          },
+          "frequency": {
+            "description": "Equilibrium frequency of the chosen action",
+            "title": "Frequency",
+            "type": "number"
+          },
+          "grade": {
+            "enum": [
+              "best",
+              "inaccuracy",
+              "mistake"
+            ],
+            "title": "Grade",
+            "type": "string"
+          },
+          "spot": {
+            "$ref": "#/components/schemas/SpotOut"
+          },
+          "strategy": {
+            "description": "Equilibrium frequency of each action",
+            "items": {
+              "type": "number"
+            },
+            "title": "Strategy",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spot",
+          "action",
+          "best_action",
+          "grade",
+          "ev_loss",
+          "frequency",
+          "strategy",
+          "action_ev"
+        ],
+        "title": "AnswerOut",
+        "type": "object"
+      },
+      "AnswerResultOut": {
+        "properties": {
+          "action": {
+            "description": "Label of the chosen action",
+            "title": "Action",
+            "type": "string"
+          },
+          "action_ev": {
+            "description": "Hero's EV of each action, in bb",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Action Ev",
+            "type": "array"
+          },
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "best_action": {
+            "description": "Label of the action with the highest EV",
+            "title": "Best Action",
+            "type": "string"
+          },
+          "ev_loss": {
+            "description": "EV of the best action minus EV of the choice, in bb",
+            "title": "Ev Loss",
+            "type": "number"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "frequency": {
+            "description": "Equilibrium frequency of the chosen action",
+            "title": "Frequency",
+            "type": "number"
+          },
+          "grade": {
+            "enum": [
+              "best",
+              "inaccuracy",
+              "mistake"
+            ],
+            "title": "Grade",
+            "type": "string"
+          },
+          "spot": {
+            "$ref": "#/components/schemas/SpotOut"
+          },
+          "strategy": {
+            "description": "Equilibrium frequency of each action",
+            "items": {
+              "type": "number"
+            },
+            "title": "Strategy",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spot",
+          "action",
+          "best_action",
+          "grade",
+          "ev_loss",
+          "frequency",
+          "strategy",
+          "action_ev",
+          "answered",
+          "finished"
+        ],
+        "title": "AnswerResultOut",
+        "type": "object"
+      },
+      "BestResponseIn": {
+        "description": "Best response of ``hero`` against villains locked at some nodes (FR-014, FR-015).",
+        "properties": {
+          "fingerprint": {
+            "description": "Solution fingerprint",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "hero": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Hero",
+            "type": "string"
+          },
+          "locks": {
+            "additionalProperties": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "description": "Villain strategy at each locked node: one row per action (node action order), each row giving the frequency of every hand class (node hand order)",
+            "minProperties": 1,
+            "title": "Locks",
+            "type": "object"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "hero",
+          "locks"
+        ],
+        "title": "BestResponseIn",
+        "type": "object"
+      },
+      "BestResponseOut": {
+        "description": "Best response and EV gained over equilibrium, in bb per hand dealt (D-006).",
+        "properties": {
+          "equilibrium_ev": {
+            "description": "Hero EV with equilibrium, same villains",
+            "title": "Equilibrium Ev",
+            "type": "number"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "gain": {
+            "description": "value - equilibrium_ev",
+            "title": "Gain",
+            "type": "number"
+          },
+          "hands": {
+            "items": {
+              "$ref": "#/components/schemas/HandGainOut"
+            },
+            "title": "Hands",
+            "type": "array"
+          },
+          "hero": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Hero",
+            "type": "string"
+          },
+          "limitations": {
+            "description": "Limits of the computation (FR-018)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "locked_nodes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Locked Nodes",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/HeroNodeOut"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "value": {
+            "description": "Hero EV with the best response",
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "hero",
+          "locked_nodes",
+          "value",
+          "equilibrium_ev",
+          "gain",
+          "hands",
+          "nodes",
+          "limitations"
+        ],
+        "title": "BestResponseOut",
+        "type": "object"
+      },
+      "DecisionNodeOut": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "actor": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "hands": {
+            "items": {
+              "$ref": "#/components/schemas/HandOut"
+            },
+            "title": "Hands",
+            "type": "array"
+          },
+          "nash_conv_percent": {
+            "title": "Nash Conv Percent",
+            "type": "number"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "profile_name": {
+            "title": "Profile Name",
+            "type": "string"
+          },
+          "profile_version": {
+            "title": "Profile Version",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/NodeSummaryOut"
+          },
+          "type": {
+            "const": "decision",
+            "default": "decision",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "node_id",
+          "actor",
+          "actions",
+          "summary",
+          "nash_conv_percent",
+          "profile_name",
+          "profile_version",
+          "hands"
+        ],
+        "title": "DecisionNodeOut",
+        "type": "object"
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HandGainOut": {
+        "properties": {
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "combos": {
+            "title": "Combos",
+            "type": "integer"
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "EV gained with this hand, bb per hand dealt",
+            "title": "Gain"
+          },
+          "hand": {
+            "title": "Hand",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "hand",
+          "row",
+          "col",
+          "combos",
+          "gain"
+        ],
+        "title": "HandGainOut",
+        "type": "object"
+      },
+      "HandOut": {
+        "description": "One of the 169 hand classes at a decision node.",
+        "properties": {
+          "action_ev": {
+            "description": "Actor's EV of each action, in bb",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Action Ev",
+            "type": "array"
+          },
+          "col": {
+            "title": "Col",
+            "type": "integer"
+          },
+          "combos": {
+            "title": "Combos",
+            "type": "integer"
+          },
+          "ev": {
+            "description": "EV of BTN, SB, BB holding this hand, in bb",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Ev",
+            "type": "array"
+          },
+          "hand": {
+            "description": "Class notation, e.g. \"AKs\"",
+            "title": "Hand",
+            "type": "string"
+          },
+          "reach": {
+            "description": "Reach of BTN, SB, BB holding this hand",
+            "items": {
+              "type": "number"
+            },
+            "title": "Reach",
+            "type": "array"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "strategy": {
+            "description": "Frequency of each action, in action order",
+            "items": {
+              "type": "number"
+            },
+            "title": "Strategy",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hand",
+          "row",
+          "col",
+          "combos",
+          "strategy",
+          "action_ev",
+          "ev",
+          "reach"
+        ],
+        "title": "HandOut",
+        "type": "object"
+      },
+      "HeroHandOut": {
+        "properties": {
+          "best": {
+            "description": "Best-response frequency of each action",
+            "items": {
+              "type": "number"
+            },
+            "title": "Best",
+            "type": "array"
+          },
+          "equilibrium": {
+            "description": "Equilibrium frequency of each action",
+            "items": {
+              "type": "number"
+            },
+            "title": "Equilibrium",
+            "type": "array"
+          },
+          "ev_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "EV gained from this node on, hero here with this hand, in bb",
+            "title": "Ev Gain"
+          },
+          "frequency_gap": {
+            "description": "best - equilibrium, for each action",
+            "items": {
+              "type": "number"
+            },
+            "title": "Frequency Gap",
+            "type": "array"
+          },
+          "hand": {
+            "title": "Hand",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hand",
+          "equilibrium",
+          "best",
+          "frequency_gap",
+          "ev_gain"
+        ],
+        "title": "HeroHandOut",
+        "type": "object"
+      },
+      "HeroNodeOut": {
+        "description": "Comparison with equilibrium at one decision node of the hero (FR-016).",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "hands": {
+            "items": {
+              "$ref": "#/components/schemas/HeroHandOut"
+            },
+            "title": "Hands",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "actions",
+          "hands"
+        ],
+        "title": "HeroNodeOut",
+        "type": "object"
+      },
+      "HistoryActionOut": {
+        "properties": {
+          "actor": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "amount": {
+            "description": "Actor's total contribution after the action, in bb",
+            "title": "Amount",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "F",
+              "C",
+              "X",
+              "R",
+              "A"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "label",
+          "actor"
+        ],
+        "title": "HistoryActionOut",
+        "type": "object"
+      },
+      "InvalidStrategyDetail": {
+        "properties": {
+          "hands": {
+            "description": "Hand classes whose frequencies are invalid",
+            "items": {
+              "type": "string"
+            },
+            "title": "Hands",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "hands"
+        ],
+        "title": "InvalidStrategyDetail",
+        "type": "object"
+      },
+      "InvalidStrategyOut": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/InvalidStrategyDetail"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "InvalidStrategyOut",
+        "type": "object"
+      },
+      "JobOut": {
+        "description": "State of an on-demand job; ``result`` once ``done``, ``error`` once ``failed``.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "best_response",
+            "title": "Kind",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BestResponseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "created_at",
+          "updated_at",
+          "error",
+          "result"
+        ],
+        "title": "JobOut",
+        "type": "object"
+      },
+      "NearestSolutionOut": {
+        "description": "Solution at the requested depth, or at the closest available one (US1 scenario 4).",
+        "properties": {
+          "exact": {
+            "title": "Exact",
+            "type": "boolean"
+          },
+          "requested_stack": {
+            "title": "Requested Stack",
+            "type": "number"
+          },
+          "solution": {
+            "$ref": "#/components/schemas/SolutionOut"
+          }
+        },
+        "required": [
+          "requested_stack",
+          "exact",
+          "solution"
+        ],
+        "title": "NearestSolutionOut",
+        "type": "object"
+      },
+      "NodeSummaryOut": {
+        "properties": {
+          "frequencies": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Range-wide frequency of each action",
+            "title": "Frequencies"
+          },
+          "pot": {
+            "title": "Pot",
+            "type": "number"
+          },
+          "range_combos": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Range Combos",
+            "type": "array"
+          },
+          "range_fraction": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Range Fraction",
+            "type": "array"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reached",
+          "frequencies",
+          "range_fraction",
+          "range_combos",
+          "pot"
+        ],
+        "title": "NodeSummaryOut",
+        "type": "object"
+      },
+      "SolutionOut": {
+        "description": "One solution of the library.",
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "depth": {
+            "description": "Smallest stack of the configuration, in bb",
+            "title": "Depth",
+            "type": "number"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "iterations": {
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "nash_conv_percent": {
+            "description": "Exploitability, % of the 1.5bb starting pot",
+            "title": "Nash Conv Percent",
+            "type": "number"
+          },
+          "profile_name": {
+            "title": "Profile Name",
+            "type": "string"
+          },
+          "profile_version": {
+            "title": "Profile Version",
+            "type": "string"
+          },
+          "stacks": {
+            "description": "Stacks of BTN, SB, BB, in bb",
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Stacks",
+            "type": "array"
+          },
+          "tranche": {
+            "title": "Tranche",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "depth",
+          "stacks",
+          "tranche",
+          "profile_name",
+          "profile_version",
+          "engine_version",
+          "nash_conv_percent",
+          "iterations",
+          "created_at"
+        ],
+        "title": "SolutionOut",
+        "type": "object"
+      },
+      "SpotActionOut": {
+        "properties": {
+          "amount": {
+            "description": "Actor's total contribution after the action, in bb",
+            "title": "Amount",
+            "type": "number"
+          },
+          "kind": {
+            "enum": [
+              "F",
+              "C",
+              "X",
+              "R",
+              "A"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "label"
+        ],
+        "title": "SpotActionOut",
+        "type": "object"
+      },
+      "SpotOut": {
+        "description": "A question of the trainer, without its answer key.",
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/SpotActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "cards": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Combo dealt, highest rank first, e.g. \"AhKh\"",
+            "title": "Cards"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "hand": {
+            "description": "Class notation, e.g. \"AKs\"",
+            "title": "Hand",
+            "type": "string"
+          },
+          "hero": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Hero",
+            "type": "string"
+          },
+          "history": {
+            "description": "Actions before the spot, in order",
+            "items": {
+              "$ref": "#/components/schemas/HistoryActionOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "index": {
+            "description": "Position of the spot in the session, from 0",
+            "title": "Index",
+            "type": "integer"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "spot_type": {
+            "enum": [
+              "open",
+              "vs_limp",
+              "vs_raise",
+              "vs_3bet",
+              "vs_4bet"
+            ],
+            "title": "Spot Type",
+            "type": "string"
+          },
+          "stack": {
+            "description": "Depth, in bb",
+            "title": "Stack",
+            "type": "number"
+          }
+        },
+        "required": [
+          "index",
+          "fingerprint",
+          "stack",
+          "node_id",
+          "hero",
+          "spot_type",
+          "history",
+          "hand",
+          "cards",
+          "actions"
+        ],
+        "title": "SpotOut",
+        "type": "object"
+      },
+      "TerminalNodeOut": {
+        "properties": {
+          "contributions": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Contributions",
+            "type": "array"
+          },
+          "ev": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "title": "Ev",
+            "type": "array"
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "folded": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "title": "Folded",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "fold",
+              "showdown",
+              "flop"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "pot": {
+            "title": "Pot",
+            "type": "number"
+          },
+          "reached": {
+            "title": "Reached",
+            "type": "boolean"
+          },
+          "type": {
+            "const": "terminal",
+            "default": "terminal",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fingerprint",
+          "node_id",
+          "kind",
+          "reached",
+          "pot",
+          "contributions",
+          "folded",
+          "ev"
+        ],
+        "title": "TerminalNodeOut",
+        "type": "object"
+      },
+      "TrainingSessionIn": {
+        "description": "Filters of a training session (US4 scenario 1); an empty list means all.",
+        "properties": {
+          "count": {
+            "default": 20,
+            "description": "Number of spots",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "max_stack": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Largest depth, in bb",
+            "title": "Max Stack"
+          },
+          "min_stack": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Smallest depth, in bb",
+            "title": "Min Stack"
+          },
+          "positions": {
+            "default": [],
+            "description": "Hero positions",
+            "items": {
+              "enum": [
+                "BTN",
+                "SB",
+                "BB"
+              ],
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 9.223372036854776e+18,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Draw seed; random (and returned) if omitted",
+            "title": "Seed"
+          },
+          "types": {
+            "default": [],
+            "description": "Spot types",
+            "items": {
+              "enum": [
+                "open",
+                "vs_limp",
+                "vs_raise",
+                "vs_3bet",
+                "vs_4bet"
+              ],
+              "type": "string"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "title": "TrainingSessionIn",
+        "type": "object"
+      },
+      "TrainingSessionOut": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "max_stack": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Stack"
+          },
+          "min_stack": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Stack"
+          },
+          "positions": {
+            "items": {
+              "enum": [
+                "BTN",
+                "SB",
+                "BB"
+              ],
+              "type": "string"
+            },
+            "title": "Positions",
+            "type": "array"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "types": {
+            "items": {
+              "enum": [
+                "open",
+                "vs_limp",
+                "vs_raise",
+                "vs_3bet",
+                "vs_4bet"
+              ],
+              "type": "string"
+            },
+            "title": "Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "positions",
+          "types",
+          "min_stack",
+          "max_stack",
+          "seed",
+          "count",
+          "answered",
+          "finished",
+          "created_at"
+        ],
+        "title": "TrainingSessionOut",
+        "type": "object"
+      },
+      "TrainingSummaryOut": {
+        "description": "Session summary over the answers given so far (US4 scenario 4).",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "best": {
+            "title": "Best",
+            "type": "integer"
+          },
+          "count": {
+            "description": "Spots in the session",
+            "title": "Count",
+            "type": "integer"
+          },
+          "errors": {
+            "description": "Answers not graded best, in session order",
+            "items": {
+              "$ref": "#/components/schemas/AnswerOut"
+            },
+            "title": "Errors",
+            "type": "array"
+          },
+          "inaccuracies": {
+            "title": "Inaccuracies",
+            "type": "integer"
+          },
+          "mean_loss": {
+            "description": "Mean EV loss per answer, in bb",
+            "title": "Mean Loss",
+            "type": "number"
+          },
+          "mistakes": {
+            "title": "Mistakes",
+            "type": "integer"
+          },
+          "score": {
+            "description": "Share of answers graded best",
+            "title": "Score",
+            "type": "number"
+          },
+          "total_loss": {
+            "description": "Total EV loss, in bb",
+            "title": "Total Loss",
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "answered",
+          "best",
+          "inaccuracies",
+          "mistakes",
+          "score",
+          "total_loss",
+          "mean_loss",
+          "errors"
+        ],
+        "title": "TrainingSummaryOut",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VillainStrategyIn": {
+        "description": "A named strategy of one node, reusable on nodes with the same actions (FR-017, D-020).",
+        "properties": {
+          "actions": {
+            "description": "Action labels, e.g. [\"F\", \"C\", \"R2.0\", \"A\"]",
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "actor": {
+            "description": "Villain the strategy was built for",
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Description",
+            "type": "string"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solution it was built on",
+            "title": "Fingerprint"
+          },
+          "frequencies": {
+            "description": "One row per action (same order), each giving the 169 hand classes in engine order (as in GET /solutions/{fingerprint}/nodes/{node_id})",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Frequencies",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Node it was built on",
+            "title": "Node Id"
+          }
+        },
+        "required": [
+          "name",
+          "actor",
+          "actions",
+          "frequencies"
+        ],
+        "title": "VillainStrategyIn",
+        "type": "object"
+      },
+      "VillainStrategyOut": {
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "actor": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "frequencies": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Frequencies",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "actor",
+          "actions",
+          "fingerprint",
+          "node_id",
+          "created_at",
+          "updated_at",
+          "frequencies"
+        ],
+        "title": "VillainStrategyOut",
+        "type": "object"
+      },
+      "VillainStrategySummaryOut": {
+        "description": "A saved strategy without its frequencies (list view).",
+        "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "actor": {
+            "enum": [
+              "BTN",
+              "SB",
+              "BB"
+            ],
+            "title": "Actor",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "fingerprint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fingerprint"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "actor",
+          "actions",
+          "fingerprint",
+          "node_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "VillainStrategySummaryOut",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "summary": "Equilibrium strategies of the Expresso 3-max preflop game, in bb.",
+    "title": "Préflop Expresso 3-max",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/best-response": {
+      "post": {
+        "description": "Start the best response of ``hero`` against the locked villains; returns the job.\n\nThe locks are checked now (422 if invalid); the computation runs in a worker.",
+        "operationId": "start_best_response_best_response_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestResponseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Best Response",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{job_id}": {
+      "get": {
+        "description": "State of a job, with its result once done or its error once failed.",
+        "operationId": "read_job_jobs__job_id__get",
+        "parameters": [
+          {
+            "description": "Job identifier",
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "description": "Job identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/solutions": {
+      "get": {
+        "description": "Publishable solutions only (FR-010), by increasing depth.",
+        "operationId": "list_solutions_solutions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SolutionOut"
+                  },
+                  "title": "Response List Solutions Solutions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Solutions",
+        "tags": [
+          "solutions"
+        ]
+      }
+    },
+    "/solutions/nearest": {
+      "get": {
+        "description": "Solution at ``stack`` bb, or at the closest available depth (US1 scenario 4, D-018).",
+        "operationId": "nearest_solutions_nearest_get",
+        "parameters": [
+          {
+            "description": "Depth in bb",
+            "in": "query",
+            "name": "stack",
+            "required": true,
+            "schema": {
+              "description": "Depth in bb",
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "title": "Stack",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NearestSolutionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Nearest",
+        "tags": [
+          "solutions"
+        ]
+      }
+    },
+    "/solutions/{fingerprint}/nodes/{node_id}": {
+      "get": {
+        "description": "Decision node: strategy, EV and reach of each hand class, and summary (FR-021).\n\nTerminal: pot and mean EV of each player (US2 scenario 4).",
+        "operationId": "read_node_solutions__fingerprint__nodes__node_id__get",
+        "parameters": [
+          {
+            "description": "SHA-256 fingerprint",
+            "in": "path",
+            "name": "fingerprint",
+            "required": true,
+            "schema": {
+              "description": "SHA-256 fingerprint",
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Fingerprint",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/DecisionNodeOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TerminalNodeOut"
+                    }
+                  ],
+                  "title": "Response Read Node Solutions  Fingerprint  Nodes  Node Id  Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Node",
+        "tags": [
+          "solutions"
+        ]
+      }
+    },
+    "/training/sessions": {
+      "post": {
+        "description": "Draw every spot of the session now; 422 if no spot matches the filters.",
+        "operationId": "create_session_training_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingSessionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Session",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/training/sessions/{session_id}": {
+      "get": {
+        "operationId": "read_session_training_sessions__session_id__get",
+        "parameters": [
+          {
+            "description": "Session identifier",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Session identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingSessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Session",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/training/sessions/{session_id}/answers": {
+      "post": {
+        "description": "Answer the current spot by action label; feedback with the answer key.",
+        "operationId": "answer_spot_training_sessions__session_id__answers_post",
+        "parameters": [
+          {
+            "description": "Session identifier",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Session identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Answer Spot",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/training/sessions/{session_id}/spot": {
+      "get": {
+        "description": "Next unanswered spot, without its answer key; 409 once the session is over.",
+        "operationId": "current_spot_training_sessions__session_id__spot_get",
+        "parameters": [
+          {
+            "description": "Session identifier",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Session identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Current Spot",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/training/sessions/{session_id}/summary": {
+      "get": {
+        "description": "Score, EV loss and errors over the answers given so far.",
+        "operationId": "session_summary_training_sessions__session_id__summary_get",
+        "parameters": [
+          {
+            "description": "Session identifier",
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "description": "Session identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Session Summary",
+        "tags": [
+          "training"
+        ]
+      }
+    },
+    "/villain-strategies": {
+      "get": {
+        "description": "Every saved strategy by name, without frequencies.",
+        "operationId": "list_strategies_villain_strategies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VillainStrategySummaryOut"
+                  },
+                  "title": "Response List Strategies Villain Strategies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Strategies",
+        "tags": [
+          "villain strategies"
+        ]
+      },
+      "post": {
+        "description": "Save a named villain strategy; 409 if the name is taken.",
+        "operationId": "create_strategy_villain_strategies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VillainStrategyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillainStrategyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidStrategyOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Strategy",
+        "tags": [
+          "villain strategies"
+        ]
+      }
+    },
+    "/villain-strategies/{strategy_id}": {
+      "delete": {
+        "operationId": "delete_strategy_villain_strategies__strategy_id__delete",
+        "parameters": [
+          {
+            "description": "Strategy identifier",
+            "in": "path",
+            "name": "strategy_id",
+            "required": true,
+            "schema": {
+              "description": "Strategy identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Strategy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Strategy",
+        "tags": [
+          "villain strategies"
+        ]
+      },
+      "get": {
+        "operationId": "read_strategy_villain_strategies__strategy_id__get",
+        "parameters": [
+          {
+            "description": "Strategy identifier",
+            "in": "path",
+            "name": "strategy_id",
+            "required": true,
+            "schema": {
+              "description": "Strategy identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Strategy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillainStrategyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Strategy",
+        "tags": [
+          "villain strategies"
+        ]
+      },
+      "put": {
+        "description": "Replace a saved strategy (same checks as creation).",
+        "operationId": "replace_strategy_villain_strategies__strategy_id__put",
+        "parameters": [
+          {
+            "description": "Strategy identifier",
+            "in": "path",
+            "name": "strategy_id",
+            "required": true,
+            "schema": {
+              "description": "Strategy identifier",
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Strategy Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VillainStrategyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillainStrategyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidStrategyOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Replace Strategy",
+        "tags": [
+          "villain strategies"
+        ]
+      }
+    }
+  }
+}

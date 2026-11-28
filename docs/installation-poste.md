@@ -15,9 +15,11 @@ winget install --id Git.Git
 winget install --id Microsoft.VisualStudioCode
 winget install --id GitHub.cli
 winget install --id astral-sh.uv
+winget install --id OpenJS.NodeJS.LTS
 ```
 
 - Inutile d'installer Python : uv télécharge tout seul la bonne version (3.12) à l'étape 5.
+- Node.js (version 26 ou plus) sert au front (`web/`) ; npm est fourni avec.
 - Si un outil est déjà installé, saute sa ligne.
 
 **Ferme ensuite PowerShell et rouvre-le**, pour que les nouvelles commandes soient reconnues.
@@ -74,7 +76,18 @@ uv run ruff check .
 uv run mypy engine/
 ```
 
-Les trois vérifications doivent être vertes.
+Les trois vérifications doivent être vertes. Puis, pour le front :
+
+```powershell
+cd web
+npm ci
+npm run lint
+npm test
+npm run build
+cd ..
+```
+
+⚠️ **Smart App Control** (Windows 11) peut bloquer des outils non signés : mypy, Biome, le moteur de Vite (rolldown). Le message est « Une stratégie de contrôle d'application a bloqué ce fichier ». Pour le désactiver : **Sécurité Windows → Contrôle des applications et du navigateur → Smart App Control → Désactivé**. On ne peut pas le réactiver sans réinstaller Windows ; l'antivirus Defender reste actif.
 
 ### Construire les tenseurs d'équité (une fois par PC)
 
